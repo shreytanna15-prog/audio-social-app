@@ -31,6 +31,8 @@ type ProfileScreenShellProps = {
   messageSheet?: ReactNode;
   onFollowersPress?: () => void;
   onFollowingPress?: () => void;
+  /** Extra content rendered after the featured song (e.g. contest wins). */
+  extraContent?: ReactNode;
 };
 
 /**
@@ -44,6 +46,7 @@ export function ProfileScreenShell({
   messageSheet,
   onFollowersPress,
   onFollowingPress,
+  extraContent,
 }: ProfileScreenShellProps) {
   const { push } = useRouter();
   const { guard } = useNavigationGuard();
@@ -145,6 +148,7 @@ export function ProfileScreenShell({
             isPlaying={featuredPlaying}
             onPlayPress={playFeatured}
           />
+          {extraContent}
         </View>
 
         <View className="gap-4" style={{ marginTop: 20 }}>

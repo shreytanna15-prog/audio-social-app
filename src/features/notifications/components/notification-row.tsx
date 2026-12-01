@@ -4,6 +4,7 @@ import {
   Heart,
   MessageCircle,
   MessageSquare,
+  Trophy,
   UserPlus,
 } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
@@ -21,6 +22,8 @@ const BADGE_BG: Record<NotificationActionKind, string> = {
   collab: '#14B8A6',
   message: '#3B82F6',
   remix: '#D0BCFF',
+  'contest-results': '#F59E0B',
+  'contest-win': '#F59E0B',
 };
 
 function ActionBadgeIcon({ kind }: { kind: NotificationActionKind }) {
@@ -29,6 +32,9 @@ function ActionBadgeIcon({ kind }: { kind: NotificationActionKind }) {
   if (kind === 'follow') return <UserPlus size={10} color={color} strokeWidth={2.4} />;
   if (kind === 'comment' || kind === 'message') {
     return <MessageCircle size={10} color={color} strokeWidth={2.4} />;
+  }
+  if (kind === 'contest-results' || kind === 'contest-win') {
+    return <Trophy size={10} color={color} strokeWidth={2.4} />;
   }
   return <AudioLines size={10} color={color} strokeWidth={2.4} />;
 }
@@ -55,12 +61,18 @@ export function NotificationRow({ notification, onPress }: NotificationRowProps)
       })}>
       <View className="relative">
         <View className="h-12 w-12 overflow-hidden rounded-full bg-surface-container-highest">
-          <Image
-            source={{ uri: notification.actorAvatarUrl }}
-            style={{ width: '100%', height: '100%' }}
-            contentFit="cover"
-            recyclingKey={`${notification.id}-avatar`}
-          />
+          {notification.actorAvatarUrl.length > 0 ? (
+            <Image
+              source={{ uri: notification.actorAvatarUrl }}
+              style={{ width: '100%', height: '100%' }}
+              contentFit="cover"
+              recyclingKey={`${notification.id}-avatar`}
+            />
+          ) : (
+            <View className="h-full w-full items-center justify-center">
+              <Trophy size={20} color={ACCENT} strokeWidth={2} />
+            </View>
+          )}
         </View>
         <View
           className="absolute -bottom-0.5 -right-0.5 h-5 w-5 items-center justify-center rounded-full border-2 border-background"
@@ -114,6 +126,9 @@ export function NotificationRow({ notification, onPress }: NotificationRowProps)
           ) : null}
           {trailing.icon === 'waveform' ? (
             <AudioLines size={18} color={MUTED} strokeWidth={2} />
+          ) : null}
+          {trailing.icon === 'trophy' ? (
+            <Trophy size={18} color={ACCENT} strokeWidth={2} />
           ) : null}
         </View>
       ) : null}

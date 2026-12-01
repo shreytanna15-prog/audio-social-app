@@ -35,6 +35,21 @@ function formatShortDate(iso: string) {
   return dateFmt.format(new Date(iso));
 }
 
+function ordinal(place: number): string {
+  const mod100 = place % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${place}th`;
+  switch (place % 10) {
+    case 1:
+      return `${place}st`;
+    case 2:
+      return `${place}nd`;
+    case 3:
+      return `${place}rd`;
+    default:
+      return `${place}th`;
+  }
+}
+
 export function ContestDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -238,6 +253,26 @@ export function ContestDetailScreen() {
             </Text>
           </View>
         </View>
+
+        {contest.myWin ? (
+          <View className="flex-row items-center gap-3 rounded-2xl border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-4 py-3.5">
+            <View
+              className="h-11 w-11 items-center justify-center rounded-full"
+              style={{ backgroundColor: 'rgba(245,158,11,0.18)' }}>
+              <Trophy size={22} color="#F59E0B" strokeWidth={2} />
+            </View>
+            <View className="min-w-0 flex-1">
+              <Text variant="title-md" className="text-on-surface">
+                You won {ordinal(contest.myWin.place)} place
+              </Text>
+              <Text variant="body-md" className="text-on-surface-variant">
+                {contest.myWin.coins > 0
+                  ? `+${contest.myWin.coins} coins received`
+                  : 'Congratulations!'}
+              </Text>
+            </View>
+          </View>
+        ) : null}
 
         {contest.hasEntered ? (
           <View className="rounded-2xl border border-primary-tonal/25 bg-primary-tonal/10 px-4 py-3">

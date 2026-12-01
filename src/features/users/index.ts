@@ -42,6 +42,7 @@ export {
   unfollowUser,
 } from './api/service';
 export type {
+  ContestWin,
   FollowActionResult,
   FollowListPage,
   FollowListUser,

@@ -8,6 +8,8 @@ export type CoinTransactionDto = {
   description: string;
   referenceId: string | null;
   createdAt: string;
+  contestTitle?: string;
+  place?: number;
 };
 
 export type WalletDto = {

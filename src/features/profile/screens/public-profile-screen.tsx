@@ -8,6 +8,7 @@ import { Text } from '@/shared/components/ui/text';
 import { useNavigationGuard } from '@/shared/lib/use-navigation-guard';
 
 import { ProfileMessageSheet } from '../components/profile-message-sheet';
+import { ProfileContestWins } from '../components/profile-contest-wins';
 import { ProfilePublicActions } from '../components/profile-public-actions';
 import {
   ProfileScreenShell,
@@ -127,6 +128,7 @@ export function PublicProfileScreen() {
         if (!profileId) return;
         guard(() => push(`/artist/${profileId}/following` as Href));
       }}
+      extraContent={<ProfileContestWins wins={apiProfile.contestWins} />}
     />
   );
 }

@@ -5,6 +5,12 @@ export type UserSearchResult = {
   avatarUrl: string | null;
 };
 
+export type ContestWin = {
+  contestId: string;
+  title: string;
+  place: 1 | 2 | 3;
+};
+
 export type PublicUserProfile = {
   id: string;
   username: string;
@@ -18,6 +24,7 @@ export type PublicUserProfile = {
   isFollowedBy: boolean;
   isMutual: boolean;
   isSelf: boolean;
+  contestWins: ContestWin[];
 };
 
 export type FollowActionResult = {

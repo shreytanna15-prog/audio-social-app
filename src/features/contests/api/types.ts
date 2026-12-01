@@ -34,6 +34,7 @@ export type ContestDetail = ContestSummary & {
   hasEntered: boolean;
   hasVoted: boolean;
   myEntryId: string | null;
+  myWin: { place: 1 | 2 | 3; coins: number } | null;
 };
 
 export type ContestEntry = {

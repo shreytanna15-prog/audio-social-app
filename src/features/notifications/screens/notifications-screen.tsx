@@ -1,5 +1,5 @@
 import { MoreVertical } from 'lucide-react-native';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -26,6 +26,10 @@ import { markNotificationsRead } from '../api/service';
 import { NotificationRow } from '../components/notification-row';
 import { NotificationsCaughtUpCard } from '../components/notifications-caught-up-card';
 import { NotificationsSectionHeader } from '../components/notifications-section-header';
+import {
+  ContestWinCelebrationModal,
+  type ContestWinCelebration,
+} from '../components/contest-win-celebration-modal';
 import type { AppNotification } from '../types';
 import { mapNotificationItem } from '../utils/map-notification-item';
 
@@ -40,6 +44,8 @@ export function NotificationsScreen() {
   const play = usePlayerStore((s) => s.play);
 
   const notificationsQuery = useNotifications(30);
+  const [celebration, setCelebration] =
+    useState<ContestWinCelebration | null>(null);
 
   const notifications = useMemo(
     () =>
@@ -72,6 +78,33 @@ export function NotificationsScreen() {
   };
 
   const openNotification = (notification: AppNotification) => {
+    if (notification.actionKind === 'contest-win' && notification.contestId) {
+      // One-shot celebration; marking read prevents it repeating.
+      if (notification.unread) {
+        setCelebration({
+          notificationId: notification.id,
+          contestId: notification.contestId,
+          contestTitle: notification.highlightText ?? 'Contest',
+          place: notification.place ?? 1,
+          coins: notification.coins ?? 0,
+        });
+        void markNotificationsRead({ ids: [notification.id] })
+          .then(async () => {
+            await queryClient.invalidateQueries({
+              queryKey: NOTIFICATIONS_QUERY_KEY,
+            });
+            await queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
+          })
+          .catch(() => undefined);
+      }
+      return;
+    }
+    if (notification.actionKind === 'contest-results' && notification.contestId) {
+      guard(() =>
+        push(`/contests/${notification.contestId}` as Href),
+      );
+      return;
+    }
     if (notification.trackId) {
       guard(() => {
         void getTrack(notification.trackId!)
@@ -185,6 +218,11 @@ export function NotificationsScreen() {
           )}
         />
       )}
+
+      <ContestWinCelebrationModal
+        celebration={celebration}
+        onDismiss={() => setCelebration(null)}
+      />
     </View>
   );
 }

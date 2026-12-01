@@ -4,11 +4,13 @@ export type NotificationActionKind =
   | 'comment'
   | 'collab'
   | 'message'
-  | 'remix';
+  | 'remix'
+  | 'contest-results'
+  | 'contest-win';
 
 export type NotificationTrailing =
   | { type: 'thumbnail'; url: string }
-  | { type: 'icon'; icon: 'message' | 'comment' | 'waveform' };
+  | { type: 'icon'; icon: 'message' | 'comment' | 'waveform' | 'trophy' };
 
 export type AppNotification = {
   id: string;
@@ -25,4 +27,7 @@ export type AppNotification = {
   trailing?: NotificationTrailing;
   actorId?: string;
   trackId?: string;
+  contestId?: string;
+  place?: number;
+  coins?: number;
 };

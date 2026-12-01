@@ -31,8 +31,27 @@ function formatRelativeDate(iso: string): string {
   return new Date(iso).toLocaleDateString();
 }
 
+function ordinal(place: number): string {
+  const mod100 = place % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${place}th`;
+  switch (place % 10) {
+    case 1:
+      return `${place}st`;
+    case 2:
+      return `${place}nd`;
+    case 3:
+      return `${place}rd`;
+    default:
+      return `${place}th`;
+  }
+}
+
 function TransactionRow({ item }: { item: CoinTransactionDto }) {
   const Icon = item.type === 'CONTEST_REWARD' ? Award : Star;
+  const isContestReward = item.type === 'CONTEST_REWARD' && !!item.contestTitle;
+  const title = isContestReward
+    ? `${item.contestTitle}${item.place ? ` · ${ordinal(item.place)} place` : ''}`
+    : item.description;
 
   return (
     <View className="flex-row items-center gap-3 border-b border-outline-variant/20 py-3">
@@ -41,7 +60,7 @@ function TransactionRow({ item }: { item: CoinTransactionDto }) {
       </View>
       <View className="min-w-0 flex-1 gap-0.5">
         <Text variant="body-md" className="text-on-surface" numberOfLines={2}>
-          {item.description}
+          {title}
         </Text>
         <Text variant="label-sm" className="text-on-surface-variant">
           {formatRelativeDate(item.createdAt)}

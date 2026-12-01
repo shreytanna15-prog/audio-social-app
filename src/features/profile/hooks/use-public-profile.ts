@@ -42,6 +42,7 @@ function fixtureAsApiProfile(profile: Profile): PublicUserProfile {
     isMutual: false,
     // Demo fixture artists — hide Follow/Message until backed by API.
     isSelf: true,
+    contestWins: [],
   };
 }
 

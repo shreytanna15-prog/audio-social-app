@@ -1,4 +1,9 @@
-export type NotificationTypeDto = 'FOLLOW' | 'LIKE' | 'COMMENT';
+export type NotificationTypeDto =
+  | 'FOLLOW'
+  | 'LIKE'
+  | 'COMMENT'
+  | 'CONTEST_RESULTS_OUT'
+  | 'CONTEST_WON';
 
 export type NotificationActorDto = {
   id: string;
@@ -13,13 +18,21 @@ export type NotificationTrackDto = {
   coverUrl: string | null;
 };
 
+export type NotificationContestDto = {
+  id: string;
+  title: string;
+};
+
 export type NotificationItemDto = {
   id: string;
   type: NotificationTypeDto;
   createdAt: string;
   readAt: string | null;
-  actor: NotificationActorDto;
+  actor: NotificationActorDto | null;
   track: NotificationTrackDto | null;
+  contest: NotificationContestDto | null;
+  place: number | null;
+  coins: number | null;
 };
 
 export type NotificationPageDto = {
