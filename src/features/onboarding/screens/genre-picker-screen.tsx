@@ -73,8 +73,15 @@ export function GenrePickerScreen() {
         <View className="flex-row items-center justify-between py-1">
           <OnboardingBackButton onPress={() => guard(() => router.back())} />
           <OnboardingProgress step={2} />
-          <Pressable onPress={onSkip} hitSlop={8} className="px-2 py-1">
-            <Text variant="label-md" className="text-on-surface-variant active:text-primary-tonal">
+          <Pressable
+            onPress={onSkip}
+            accessibilityRole="button"
+            accessibilityLabel="Skip genre selection"
+            className="h-12 min-w-12 items-center justify-center rounded-full px-2 active:bg-surface-bright">
+            <Text
+              variant="label-md"
+              pointerEvents="none"
+              className="text-on-surface-variant">
               Skip
             </Text>
           </Pressable>

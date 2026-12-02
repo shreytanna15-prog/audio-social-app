@@ -41,17 +41,17 @@ function CardTier({
   const style = PLACE_STYLES[place];
   return (
     <View
-      className={`min-w-0 flex-1 items-center gap-1 rounded-xl ${style.chip} px-2 py-2.5`}>
+      className={`min-w-0 flex-1 items-center justify-center gap-1 rounded-xl ${style.chip} px-1 py-2.5`}>
       <Text
         variant="label-sm"
         className={`font-semibold uppercase ${style.text}`}>
         {style.short}
       </Text>
-      <Text variant="title-md" className="text-on-surface">
-        {coins}
-      </Text>
-      <Text variant="caption" className="text-on-surface-variant">
-        coins
+      <Text
+        variant="label-md"
+        className="font-semibold text-on-surface"
+        numberOfLines={1}>
+        {coins.toLocaleString()}{'\u00a0'}coins
       </Text>
     </View>
   );
@@ -168,18 +168,24 @@ export function ContestPrizeTiers({
     <View className="gap-2">
       {showLabel ? (
         <Text variant="label-sm" className="uppercase text-on-surface-variant">
-          Prize
+          Prizes
         </Text>
       ) : null}
       <View className="flex-row gap-2">
-        <CardTier place="first" coins={contest.prizeCoinsFirst} />
+        <CardTier
+          place="first"
+          coins={contest.prizeCoinsFirst}
+        />
         {showTopThree ? (
           <>
             <CardTier
               place="second"
               coins={contest.prizeCoinsSecond ?? 0}
             />
-            <CardTier place="third" coins={contest.prizeCoinsThird ?? 0} />
+            <CardTier
+              place="third"
+              coins={contest.prizeCoinsThird ?? 0}
+            />
           </>
         ) : null}
       </View>

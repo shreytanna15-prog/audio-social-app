@@ -1,4 +1,4 @@
-import { Clock, Trophy } from 'lucide-react-native';
+import { ChevronRight, Clock, Trophy } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/shared/components/ui/text';
@@ -31,11 +31,12 @@ export function ContestCard({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={contest.title}
+      accessibilityLabel={`${contest.title}, ${phaseStatusLabel(contest.phase)}`}
+      accessibilityHint="View contest details"
       className={
         variant === 'explore'
           ? 'mx-4 gap-3 rounded-2xl border border-primary-tonal/20 bg-surface-container-low p-4'
-          : 'mx-4 gap-4 rounded-2xl border border-white/5 bg-surface-container p-4'
+          : 'mx-4 gap-3 rounded-2xl border border-white/5 bg-surface-container p-4'
       }>
       <View className="flex-row items-center justify-between gap-2">
         <View
@@ -60,19 +61,32 @@ export function ContestCard({
         ) : null}
       </View>
 
-      <View className="gap-2">
+      <View className="gap-1">
         <Text variant="headline-md" className="text-on-surface" numberOfLines={2}>
           {contest.title}
         </Text>
         <Text
           variant="body-md"
           className="text-on-surface-variant"
-          numberOfLines={3}>
+          numberOfLines={2}>
           {contest.description}
         </Text>
       </View>
 
-      <ContestPrizeTiers contest={contest} />
+      <View className="flex-row items-center gap-2 border-t border-white/10 pt-3">
+        <View className="min-w-0 flex-1">
+          {contest.phase === 'closed' ? (
+            <Text variant="label-md" className="text-on-surface-variant">
+              {contest.entryCount === 0
+                ? 'No entries this round'
+                : `${contest.entryCount} ${contest.entryCount === 1 ? 'entry' : 'entries'} · View results`}
+            </Text>
+          ) : (
+            <ContestPrizeTiers contest={contest} showLabel={false} />
+          )}
+        </View>
+        <ChevronRight size={18} color="#CBC3D7" strokeWidth={2} />
+      </View>
     </Pressable>
   );
 }

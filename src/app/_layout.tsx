@@ -101,7 +101,7 @@ export default function RootLayout() {
                   <Stack.Screen name="(onboarding)" />
                 </Stack.Protected>
 
-                <Stack.Protected guard={!isAuthenticated && hasCompletedOnboarding}>
+                <Stack.Protected guard={!isAuthenticated}>
                   <Stack.Screen name="(auth)" />
                 </Stack.Protected>
               </Stack>

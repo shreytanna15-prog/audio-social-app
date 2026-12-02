@@ -51,7 +51,7 @@ export function LoginScreen() {
   const onSubmit = handleSubmit((values) => {
     setApiError(null);
     loginMutation.mutate(
-      { email: values.email.trim(), password: values.password },
+      { email: values.email.trim().toLowerCase(), password: values.password },
       {
         onError: (err) => {
           setApiError(getErrorMessage(err, 'Login failed.'));

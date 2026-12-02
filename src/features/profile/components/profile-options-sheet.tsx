@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
-import { Copy, LogOut, Share2 } from 'lucide-react-native';
-import { Pressable, Share, View } from 'react-native';
+import { Copy, LogOut } from 'lucide-react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   Sheet,
@@ -33,13 +33,6 @@ export function ProfileOptionsSheet({
 }: ProfileOptionsSheetProps) {
   const profileLink = `vibeo-gram://artist/${username.replace('@', '')}`;
 
-  const onShare = () => {
-    void Share.share({
-      message: `Check out ${profileName} (${username}) on VibeOGram`,
-    });
-    onOpenChange(false);
-  };
-
   const onCopyLink = async () => {
     await Clipboard.setStringAsync(profileLink);
     onOpenChange(false);
@@ -52,21 +45,12 @@ export function ProfileOptionsSheet({
         <SheetHeader>
           <SheetTitle>{profileName}</SheetTitle>
           <SheetDescription>
-            {onLogout ? 'Share or manage your profile.' : 'Share or manage this profile.'}
+            {onLogout ? 'Copy your profile link or log out.' : 'Copy this profile link.'}
           </SheetDescription>
         </SheetHeader>
 
         <SheetBody>
           <View className="gap-1">
-            <Pressable
-              onPress={onShare}
-              accessibilityRole="button"
-              className="flex-row items-center gap-3 rounded-xl px-2 py-3.5 active:bg-white/5">
-              <Share2 size={18} color="#D0BCFF" strokeWidth={2} />
-              <Text variant="title-md" className="text-on-surface">
-                Share profile
-              </Text>
-            </Pressable>
             <Pressable
               onPress={() => void onCopyLink()}
               accessibilityRole="button"

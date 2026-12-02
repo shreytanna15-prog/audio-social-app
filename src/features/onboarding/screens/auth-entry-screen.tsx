@@ -50,8 +50,10 @@ export function AuthEntryScreen() {
   const { guard } = useNavigationGuard();
 
   const goTo = (href: '/login' | '/signup') => {
-    guard(() => completeOnboarding());
-    guard(() => router.push(href));
+    guard(() => {
+      router.push(href);
+      completeOnboarding();
+    });
   };
 
   return (

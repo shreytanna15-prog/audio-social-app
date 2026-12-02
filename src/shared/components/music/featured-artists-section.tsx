@@ -29,12 +29,20 @@ function ArtistStory({
       className="w-22 items-center gap-2">
       <View className="relative">
         <View className="h-18 w-18 overflow-hidden rounded-full border border-white/10 bg-surface-container">
-          <Image
-            source={{ uri: artist.avatarUrl }}
-            style={{ width: '100%', height: '100%' }}
-            contentFit="cover"
-            recyclingKey={artist.id}
-          />
+          {artist.avatarUrl ? (
+            <Image
+              source={{ uri: artist.avatarUrl }}
+              style={{ width: '100%', height: '100%' }}
+              contentFit="cover"
+              recyclingKey={artist.id}
+            />
+          ) : (
+            <View className="h-full w-full items-center justify-center bg-primary-tonal">
+              <Text variant="title-lg" className="text-on-primary">
+                {artist.name.trim().charAt(0).toUpperCase() || '?'}
+              </Text>
+            </View>
+          )}
         </View>
         {artist.verified ? (
           <View className="absolute -bottom-0.5 -right-0.5 h-5 w-5 items-center justify-center rounded-full border-2 border-background bg-primary-container">

@@ -22,10 +22,12 @@ export function WelcomeScreen() {
   const { guard } = useNavigationGuard();
 
   const goToLogin = () => {
-    // Existing users skip genre onboarding — don't carry a stale draft into PATCH.
-    clearPreferredGenres();
-    guard(() => completeOnboarding());
-    guard(() => router.push('/login'));
+    guard(() => {
+      // Existing users skip genre onboarding — don't carry a stale draft into PATCH.
+      clearPreferredGenres();
+      router.push('/login');
+      completeOnboarding();
+    });
   };
 
   const contentWidth = Math.min(width - 32, 380);
