@@ -9,6 +9,7 @@ import type {
   RequestPasswordResetRequest,
   RequestPasswordResetResult,
   SignupRequest,
+  UsernameAvailabilityResult,
   VerifyPasswordResetOtpRequest,
   VerifyPasswordResetOtpResult,
 } from './types';
@@ -70,6 +71,17 @@ export async function confirmPasswordReset(
     path: '/api/auth/password-reset/confirm',
     method: 'POST',
     body,
+    auth: 'none',
+  });
+}
+
+export async function checkSignupUsernameAvailability(
+  username: string,
+): Promise<UsernameAvailabilityResult> {
+  const params = new URLSearchParams({ username });
+  return apiRequest<UsernameAvailabilityResult>({
+    path: `/api/auth/username-availability?${params.toString()}`,
+    method: 'GET',
     auth: 'none',
   });
 }

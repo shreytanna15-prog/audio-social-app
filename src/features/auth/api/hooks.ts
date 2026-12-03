@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { setTokens } from '@/core/api';
 import { useAuthStore } from '@/features/auth/store/auth.store';
@@ -6,6 +6,7 @@ import { flushPreferredGenresDraft } from '@/features/onboarding/utils/flush-pre
 
 import { resetClientSession } from '../utils/reset-client-session';
 import {
+  checkSignupUsernameAvailability,
   confirmPasswordReset,
   login,
   requestPasswordReset,
@@ -32,8 +33,19 @@ export function useLogin() {
       resetClientSession();
       completeOnboarding();
       setAuthenticated(true);
-      await flushPreferredGenresDraft().catch(() => undefined);
     },
+  });
+}
+
+export function useSignupUsernameAvailability(
+  username: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ['auth', 'username-availability', username] as const,
+    queryFn: () => checkSignupUsernameAvailability(username),
+    enabled: enabled && username.length >= 3,
+    staleTime: 10_000,
   });
 }
 

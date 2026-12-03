@@ -5,7 +5,10 @@ import { useAuthStore } from '@/features/auth/store/auth.store';
 import { useOnboardingTasteStore } from '../store/onboarding-taste.store';
 import { flushPreferredGenresDraft } from '../utils/flush-preferred-genres';
 
-/** Retries draft flush when authenticated (covers login/signup + failed first attempt). */
+/**
+ * Retries draft flush when authenticated after signup.
+ * Login paths must clear the genre draft so this is a no-op for existing users.
+ */
 export function useFlushPreferredGenres() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const preferredGenres = useOnboardingTasteStore((s) => s.preferredGenres);

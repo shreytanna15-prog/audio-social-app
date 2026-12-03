@@ -60,3 +60,8 @@ export type ConfirmPasswordResetRequest = {
 export type ConfirmPasswordResetResult = {
   ok: true;
 };
+
+export type UsernameAvailabilityResult = {
+  username: string;
+  available: boolean;
+};

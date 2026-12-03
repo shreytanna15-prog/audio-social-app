@@ -11,6 +11,7 @@ import { useNavigationGuard } from '@/shared/lib/use-navigation-guard';
 import { OnboardingBackButton } from '../components/onboarding-back-button';
 import { OnboardingBackground } from '../components/onboarding-background';
 import { OnboardingProgress } from '../components/onboarding-progress';
+import { useOnboardingTasteStore } from '../store/onboarding-taste.store';
 
 const RINGS = [
   { size: 288, color: 'rgba(139, 92, 246, 0.08)' },
@@ -47,12 +48,21 @@ export function AuthEntryScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const completeOnboarding = useAuthStore((s) => s.completeOnboarding);
+  const clearPreferredGenres = useOnboardingTasteStore((s) => s.clearPreferredGenres);
   const { guard } = useNavigationGuard();
 
-  const goTo = (href: '/login' | '/signup') => {
+  const goToLogin = () => {
     guard(() => {
-      router.push(href);
+      clearPreferredGenres();
       completeOnboarding();
+      router.replace('/login');
+    });
+  };
+
+  const goToSignup = () => {
+    guard(() => {
+      completeOnboarding();
+      router.replace('/signup');
     });
   };
 
@@ -108,7 +118,7 @@ export function AuthEntryScreen() {
         <Button
           variant="tonal"
           size="lg"
-          onPress={() => goTo('/signup')}
+          onPress={goToSignup}
           className="h-14 w-full rounded-md">
           <Text>Create Account</Text>
         </Button>
@@ -116,7 +126,7 @@ export function AuthEntryScreen() {
         <Button
           variant="surface"
           size="lg"
-          onPress={() => goTo('/login')}
+          onPress={goToLogin}
           className="mt-3 h-14 w-full rounded-md">
           <Text className="font-semibold">Log In</Text>
         </Button>

@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AtSign } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
@@ -8,6 +9,7 @@ import {
   signupIdentitySchema,
   type SignupIdentityFormValues,
 } from '@/features/auth/api/schemas';
+import { useSignupUsernameAvailability } from '@/features/auth/api/hooks';
 import { useAuthStore } from '@/features/auth/store/auth.store';
 import { Button } from '@/shared/components/ui/button';
 import { fieldClassName } from '@/shared/components/ui/field-styles';
@@ -25,6 +27,7 @@ export function SignupScreenTwo() {
   const { guard } = useNavigationGuard();
   const setSignupDraft = useAuthStore((s) => s.setSignupDraft);
   const draft = useAuthStore((s) => s.signupDraft);
+  const [debouncedUsername, setDebouncedUsername] = useState('');
 
   const {
     control,
@@ -42,7 +45,30 @@ export function SignupScreenTwo() {
 
   const username = watch('username') ?? '';
 
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      setDebouncedUsername(username.trim().toLowerCase());
+    }, 350);
+    return () => clearTimeout(handle);
+  }, [username]);
+
+  const usernameSchemaOk =
+    !errors.username && debouncedUsername.length >= 3 && debouncedUsername === username.trim().toLowerCase();
+
+  const availabilityQuery = useSignupUsernameAvailability(
+    debouncedUsername,
+    usernameSchemaOk,
+  );
+
+  const usernameTaken =
+    availabilityQuery.data != null && !availabilityQuery.data.available;
+  const checkingUsername = availabilityQuery.isFetching;
+
+  const canContinue =
+    isValid && !checkingUsername && !usernameTaken && usernameSchemaOk;
+
   const onContinue = handleSubmit((values) => {
+    if (usernameTaken || checkingUsername) return;
     setSignupDraft({
       email: values.email.trim().toLowerCase(),
       username: values.username,
@@ -124,6 +150,21 @@ export function SignupScreenTwo() {
           {errors.username ? (
             <Text className="text-[13px] text-destructive">{errors.username.message}</Text>
           ) : null}
+          {!errors.username && checkingUsername ? (
+            <Text variant="caption" className="text-outline">
+              Checking availability…
+            </Text>
+          ) : null}
+          {!errors.username && usernameTaken ? (
+            <Text className="text-[13px] text-destructive">Username is taken</Text>
+          ) : null}
+          {!errors.username &&
+          !checkingUsername &&
+          availabilityQuery.data?.available ? (
+            <Text variant="caption" className="text-primary-tonal">
+              Username is available
+            </Text>
+          ) : null}
         </View>
       </View>
 
@@ -131,7 +172,7 @@ export function SignupScreenTwo() {
         variant="tonal"
         size="lg"
         onPress={onContinue}
-        disabled={!isValid}
+        disabled={!canContinue}
         className="mt-5 h-14 w-full rounded-md">
         <Text>Continue</Text>
       </Button>

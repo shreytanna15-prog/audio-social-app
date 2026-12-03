@@ -25,8 +25,8 @@ export function WelcomeScreen() {
     guard(() => {
       // Existing users skip genre onboarding — don't carry a stale draft into PATCH.
       clearPreferredGenres();
-      router.push('/login');
       completeOnboarding();
+      router.replace('/login');
     });
   };
 

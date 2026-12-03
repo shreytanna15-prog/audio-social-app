@@ -9,6 +9,7 @@ export { ResetPasswordScreen } from './screens/reset-password-screen';
 export {
   useLogin,
   useSignup,
+  useSignupUsernameAvailability,
   useRequestPasswordReset,
   useVerifyPasswordResetOtp,
   useConfirmPasswordReset,
@@ -20,6 +21,7 @@ export {
   requestPasswordReset,
   verifyPasswordResetOtp,
   confirmPasswordReset,
+  checkSignupUsernameAvailability,
 } from './api/service';
 export type {
   AuthSessionData,
@@ -34,4 +36,5 @@ export type {
   VerifyPasswordResetOtpResult,
   ConfirmPasswordResetRequest,
   ConfirmPasswordResetResult,
+  UsernameAvailabilityResult,
 } from './api/types';
