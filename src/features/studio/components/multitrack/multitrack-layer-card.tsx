@@ -28,6 +28,8 @@ type MultitrackLayerCardProps = {
   playheadSeconds: number;
   isLive: boolean;
   liveOriginSeconds: number;
+  /** Timeline placement; defaults to `layer.offsetMs` when omitted. */
+  displayOffsetMs?: number;
   onSelect: () => void;
   onEditName?: () => void;
   onToggleMute: () => void;
@@ -147,6 +149,7 @@ export function MultitrackLayerCard({
   playheadSeconds,
   isLive,
   liveOriginSeconds,
+  displayOffsetMs,
   onSelect,
   onEditName,
   onToggleMute,
@@ -154,7 +157,7 @@ export function MultitrackLayerCard({
 }: MultitrackLayerCardProps) {
   const empty = !layer.stemUri && !isLive;
   const muted = layer.muted;
-  const offsetSeconds = layer.offsetMs / 1000;
+  const offsetSeconds = (displayOffsetMs ?? layer.offsetMs) / 1000;
   const frame = clipFrameInWindow(
     offsetSeconds,
     layer.durationSeconds,

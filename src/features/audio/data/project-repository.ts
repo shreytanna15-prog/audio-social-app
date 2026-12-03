@@ -17,6 +17,7 @@ import {
   wrapLegacyRecording,
 } from '@/features/audio/domain/project';
 import { mixProjectStems } from '@/features/audio/services/mix-project.service';
+import { useTimeShiftStore } from '@/features/audio/store/time-shift.store';
 import type { AudioRecording } from '@/features/audio/types/audio';
 import type {
   AudioProject,
@@ -314,7 +315,11 @@ export async function mixProjectToUri(
   project: AudioProject,
   outputUri: string,
 ): Promise<string | null> {
-  return mixProjectStems(unmutedMixInputs(project), outputUri);
+  const { timeShiftMs } = useTimeShiftStore.getState();
+  return mixProjectStems(
+    unmutedMixInputs(project, { timeShiftMs }),
+    outputUri,
+  );
 }
 
 export type SaveProjectInput = {

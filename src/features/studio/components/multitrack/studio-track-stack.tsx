@@ -27,7 +27,9 @@ import {
   timelineContentWidth,
   timelineOriginPx,
 } from '@/features/audio/domain/timeline';
+import { effectiveLayerOffsetMs } from '@/features/audio/domain/time-shift';
 import { useCaptureElapsed } from '@/features/audio/hooks/use-capture-elapsed';
+import { useTimeShiftStore } from '@/features/audio/store/time-shift.store';
 import type { ProjectLayer } from '@/features/audio/types/project';
 import { formatDuration } from '@/features/audio/utils/format';
 
@@ -200,6 +202,7 @@ export function StudioTrackStack({
   onRemove,
   onScrub,
 }: StudioTrackStackProps) {
+  const timeShiftMs = useTimeShiftStore((s) => s.timeShiftMs);
   const scrollRef = useRef<ScrollView>(null);
   const viewportWidthRef = useRef(0);
   const scrollXRef = useRef(0);
@@ -287,12 +290,17 @@ export function StudioTrackStack({
                 />
                 {layers.map((layer) => {
                   const live = layer.id === liveLayerId;
-                  const offsetWidth = clipOffsetPx(layer.offsetMs, originPx, pps);
+                  const displayOffsetMs = effectiveLayerOffsetMs(
+                    layer,
+                    selectedLayerId,
+                    timeShiftMs,
+                  );
+                  const offsetWidth = clipOffsetPx(displayOffsetMs, originPx, pps);
                   const clipWidth = live
                     ? exactClipWidthPx(layer.durationSeconds, pps)
                     : clipWidthPx(layer.durationSeconds, pps);
                   const liveOffsetWidth = clipOffsetPx(liveOffsetMs, originPx, pps);
-                  const offsetSeconds = layer.offsetMs / 1000;
+                  const offsetSeconds = displayOffsetMs / 1000;
                   const clipProgress =
                     isRecording || layer.durationSeconds <= 0
                       ? 0

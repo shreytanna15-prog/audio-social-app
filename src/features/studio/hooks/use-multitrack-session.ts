@@ -23,7 +23,9 @@ import {
 } from '@/features/audio/services/beat-import.service';
 import { extractPeaksFromWav } from '@/features/audio/services/peak-extract.service';
 import { recordingSessionService } from '@/features/audio/services/recording-session.service';
+import { effectiveLayerOffsetMs } from '@/features/audio/domain/time-shift';
 import { useAudioSessionStore } from '@/features/audio/store/audio-session.store';
+import { useTimeShiftStore } from '@/features/audio/store/time-shift.store';
 import type { StoredEditChain } from '@/features/audio/types/edit-chips';
 import {
   MAX_PROJECT_LAYERS,
@@ -137,12 +139,13 @@ export function useMultitrackSession({
     [applyProject],
   );
 
+  const timeShiftMs = useTimeShiftStore((s) => s.timeShiftMs);
   const current = selectedLayer(project);
   const isRecording = hasActiveSession;
   /** Full timeline (includes muted) for lane layout. */
   const durationSeconds = projectDurationSeconds(project);
   /** Audible / saved mix length (unmuted stems only). */
-  const mixDuration = mixDurationSeconds(project);
+  const mixDuration = mixDurationSeconds(project, { timeShiftMs });
   const isOptimizing = status === 'optimizing';
   const canAdd = canAddLayer(project.layers);
 
@@ -719,9 +722,14 @@ export function useMultitrackSession({
       )
       .map((layer) => ({
         uri: layer.stemUri as string,
-        offsetSeconds: layer.offsetMs / 1000,
+        offsetSeconds:
+          effectiveLayerOffsetMs(
+            layer,
+            project.selectedLayerId,
+            timeShiftMs,
+          ) / 1000,
       }));
-  }, [isRecording, project.layers, recordingLayerId]);
+  }, [isRecording, project.layers, project.selectedLayerId, recordingLayerId, timeShiftMs]);
 
   /** Every unmuted stem, so the transport plays the timeline and not one layer. */
   const playbackTracks = useMemo<StudioPlaybackTrack[]>(
@@ -731,9 +739,14 @@ export function useMultitrackSession({
         .map((layer) => ({
           id: layer.id,
           uri: layer.stemUri as string,
-          offsetSeconds: layer.offsetMs / 1000,
+          offsetSeconds:
+            effectiveLayerOffsetMs(
+              layer,
+              project.selectedLayerId,
+              timeShiftMs,
+            ) / 1000,
         })),
-    [project.layers],
+    [project.layers, project.selectedLayerId, timeShiftMs],
   );
 
   const isDirty = fingerprintProject(project) !== initialFingerprint;

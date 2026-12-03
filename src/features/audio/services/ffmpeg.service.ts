@@ -128,6 +128,25 @@ export async function encodeWavToMp3(inputUri: string, outputUri: string): Promi
   }
 }
 
+/** Encode a WAV file to AAC/M4A for share / download. */
+export async function encodeWavToM4a(inputUri: string, outputUri: string): Promise<void> {
+  assertFfmpegAvailable();
+  ensureParentDirectory(outputUri);
+
+  await runSinglePassEncode({
+    inputPath: toFfmpegPath(inputUri),
+    outputPath: toFfmpegPath(outputUri),
+    audioCodec: 'aac',
+    audioBitrate: '192k',
+  });
+
+  const outputFile = new File(outputUri);
+
+  if (!outputFile.exists) {
+    throw new Error('Encoded M4A file was not created.');
+  }
+}
+
 /** Mix N audio inputs into one mono 48 kHz WAV (`adelay` then `amix`, longest). */
 export async function executeFfmpegMix(
   inputs: { path: string; delayMs: number }[],
@@ -148,6 +167,11 @@ export async function executeFfmpegMix(
   const labels = inputs.map((input, index) => {
     if (input.delayMs > 0) {
       return `[${index}:a]adelay=${input.delayMs}:all=1[a${index}]`;
+    }
+
+    if (input.delayMs < 0) {
+      const trimStartSec = Math.abs(input.delayMs) / 1000;
+      return `[${index}:a]atrim=start=${trimStartSec.toFixed(3)},asetpts=PTS-STARTPTS[a${index}]`;
     }
 
     return `[${index}:a]anull[a${index}]`;

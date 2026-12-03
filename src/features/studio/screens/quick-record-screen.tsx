@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAudioRecorderBinding } from '@/features/audio/hooks/use-audio-recorder-binding';
 import { useInputMonitor } from '@/features/audio/hooks/use-input-monitor';
 import { recordingSessionService } from '@/features/audio/services/recording-session.service';
+import { AudioExportSettingsSheet } from '@/features/studio/components/audio-export-settings-sheet';
+import { AudioExportSettingsTrigger } from '@/features/studio/components/audio-export-settings-trigger';
 import { QuickRecordCaptureFxRow } from '@/features/studio/components/quick-record-capture-fx-row';
 import { QuickRecordCaptureStage } from '@/features/studio/components/quick-record-capture-stage';
 import { QuickRecordCaptureTransport } from '@/features/studio/components/quick-record-capture-transport';
@@ -46,6 +48,7 @@ export function QuickRecordScreen() {
   });
   const { requestClose } = session;
   const [windowStartSeconds, setWindowStartSeconds] = useState(0);
+  const [exportSettingsOpen, setExportSettingsOpen] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -88,10 +91,16 @@ export function QuickRecordScreen() {
           </Pressable>
         }
         right={
-          <TanpuraTriggerButton
-            active={tanpura.isPlaying || tanpura.panelOpen}
-            onPress={() => tanpura.setPanelOpen(true)}
-          />
+          <View className="flex-row items-center">
+            <AudioExportSettingsTrigger
+              active={exportSettingsOpen}
+              onPress={() => setExportSettingsOpen(true)}
+            />
+            <TanpuraTriggerButton
+              active={tanpura.isPlaying || tanpura.panelOpen}
+              onPress={() => tanpura.setPanelOpen(true)}
+            />
+          </View>
         }
       />
 
@@ -185,6 +194,11 @@ export function QuickRecordScreen() {
         title={overlayTitle}
       />
       <TanpuraPanel controller={tanpura} />
+      <AudioExportSettingsSheet
+        open={exportSettingsOpen}
+        onOpenChange={setExportSettingsOpen}
+        bottomOffset={insets.bottom}
+      />
       {dialog}
     </View>
   );

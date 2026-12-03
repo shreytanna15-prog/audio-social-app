@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAudioRecorderBinding } from '@/features/audio/hooks/use-audio-recorder-binding';
 import { useInputMonitor } from '@/features/audio/hooks/use-input-monitor';
 import { recordingSessionService } from '@/features/audio/services/recording-session.service';
+import { AudioExportSettingsSheet } from '@/features/studio/components/audio-export-settings-sheet';
+import { AudioExportSettingsTrigger } from '@/features/studio/components/audio-export-settings-trigger';
 import { StudioBackingPlayers } from '@/features/studio/components/multitrack/studio-backing-players';
 import { MultitrackLayerStack } from '@/features/studio/components/multitrack/multitrack-layer-stack';
 import { QuickRecordProcessingOverlay } from '@/features/studio/components/quick-record-processing-overlay';
@@ -36,6 +38,7 @@ export function MultitrackStudioScreen() {
   useAudioRecorderBinding();
   const { show, confirm, showError, dialog } = useFeedbackDialog();
   const [publishOpen, setPublishOpen] = useState(false);
+  const [exportSettingsOpen, setExportSettingsOpen] = useState(false);
   const confirmRemoveLayer = useCallback(
     (layerName: string, onConfirm: () => void) => {
       confirm('Remove layer?', `Remove ${layerName} from this recording?`, {
@@ -170,10 +173,16 @@ export function MultitrackStudioScreen() {
           />
         }
         right={
-          <TanpuraTriggerButton
-            active={tanpura.isPlaying || tanpura.panelOpen}
-            onPress={() => tanpura.setPanelOpen(true)}
-          />
+          <View className="flex-row items-center">
+            <AudioExportSettingsTrigger
+              active={exportSettingsOpen}
+              onPress={() => setExportSettingsOpen(true)}
+            />
+            <TanpuraTriggerButton
+              active={tanpura.isPlaying || tanpura.panelOpen}
+              onPress={() => tanpura.setPanelOpen(true)}
+            />
+          </View>
         }
       />
 
@@ -299,6 +308,11 @@ export function MultitrackStudioScreen() {
       />
 
       <TanpuraPanel controller={tanpura} />
+      <AudioExportSettingsSheet
+        open={exportSettingsOpen}
+        onOpenChange={setExportSettingsOpen}
+        bottomOffset={insets.bottom}
+      />
       {dialog}
     </View>
   );

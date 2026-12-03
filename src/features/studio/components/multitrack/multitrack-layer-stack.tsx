@@ -14,7 +14,9 @@ import {
   followLiveWindowStart,
   secondsFromLiveWindowX,
 } from '@/features/audio/domain/live-window';
+import { effectiveLayerOffsetMs } from '@/features/audio/domain/time-shift';
 import { useCaptureElapsed } from '@/features/audio/hooks/use-capture-elapsed';
+import { useTimeShiftStore } from '@/features/audio/store/time-shift.store';
 import type { ProjectLayer } from '@/features/audio/types/project';
 import { MultitrackLayerCard } from '@/features/studio/components/multitrack/multitrack-layer-card';
 import { Button } from '@/shared/components/ui/button';
@@ -73,6 +75,7 @@ function RecordingStackBody({
   viewportWidth,
   recordOriginSeconds,
   recordingLayerId,
+  timeShiftMs,
   onSelectLayer,
   onRequestRename,
   onToggleMute,
@@ -83,6 +86,7 @@ function RecordingStackBody({
   viewportWidth: number;
   recordOriginSeconds: number;
   recordingLayerId: string | null;
+  timeShiftMs: number;
   onSelectLayer: (id: string) => void;
   onRequestRename: (layer: ProjectLayer) => void;
   onToggleMute: (id: string) => void;
@@ -111,6 +115,11 @@ function RecordingStackBody({
           playheadSeconds={playhead}
           isLive={layer.id === recordingLayerId}
           liveOriginSeconds={recordOriginSeconds}
+          displayOffsetMs={effectiveLayerOffsetMs(
+            layer,
+            selectedLayerId,
+            timeShiftMs,
+          )}
           onSelect={() => onSelectLayer(layer.id)}
           onEditName={() => onRequestRename(layer)}
           onToggleMute={() => onToggleMute(layer.id)}
@@ -145,6 +154,7 @@ export function MultitrackLayerStack({
   onAddLayer,
   onAddBeat,
 }: MultitrackLayerStackProps) {
+  const timeShiftMs = useTimeShiftStore((s) => s.timeShiftMs);
   const [viewportWidth, setViewportWidth] = useState(0);
   const [renameTarget, setRenameTarget] = useState<{
     id: string;
@@ -266,6 +276,7 @@ export function MultitrackLayerStack({
               viewportWidth={viewportWidth}
               recordOriginSeconds={recordOriginSeconds}
               recordingLayerId={recordingLayerId}
+              timeShiftMs={timeShiftMs}
               onSelectLayer={onSelectLayer}
               onRequestRename={(layer) => {
                 setRenameTarget({ id: layer.id, name: layer.name });
@@ -293,6 +304,11 @@ export function MultitrackLayerStack({
                   playheadSeconds={displayPlayhead}
                   isLive={false}
                   liveOriginSeconds={0}
+                  displayOffsetMs={effectiveLayerOffsetMs(
+                    layer,
+                    selectedLayerId,
+                    timeShiftMs,
+                  )}
                   onSelect={() => onSelectLayer(layer.id)}
                   onEditName={() => {
                     setRenameTarget({ id: layer.id, name: layer.name });

@@ -13,6 +13,7 @@ import {
   hasMixableContent,
   mixDurationSeconds,
 } from '@/features/audio/domain/project';
+import { useTimeShiftStore } from '@/features/audio/store/time-shift.store';
 import type { AudioProject } from '@/features/audio/types/project';
 import type { AudioRecording } from '@/features/audio/types/audio';
 
@@ -62,7 +63,11 @@ function toCreateBody(
 ): CreateTrackRequest {
   const durationMs = Math.max(
     0,
-    Math.round(mixDurationSeconds(input.project) * 1000),
+    Math.round(
+      mixDurationSeconds(input.project, {
+        timeShiftMs: useTimeShiftStore.getState().timeShiftMs,
+      }) * 1000,
+    ),
   );
 
   return {

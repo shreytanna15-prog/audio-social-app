@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 
 import { normalizeStoredEditChain } from '@/features/audio/domain/edit-chain-persistence';
+import { effectiveLayerOffsetMs } from '@/features/audio/domain/time-shift';
 import type { AudioRecording } from '@/features/audio/types/audio';
 import {
   MAX_PROJECT_LAYERS,
@@ -13,6 +14,10 @@ import {
   resolveBaselineRecordingUri,
   resolvePristineRecordingUri,
 } from '@/features/audio/utils/recording-paths';
+
+export type MixTimeShiftOptions = {
+  timeShiftMs?: number;
+};
 
 export function createEmptyProject(): AudioProject {
   return {
@@ -68,8 +73,11 @@ export function canAddLayer(layers: ProjectLayer[]): boolean {
   return layers.length < MAX_PROJECT_LAYERS;
 }
 
-export function layerEndSeconds(layer: ProjectLayer): number {
-  return layer.offsetMs / 1000 + layer.durationSeconds;
+export function layerEndSeconds(
+  layer: ProjectLayer,
+  offsetMs = layer.offsetMs,
+): number {
+  return offsetMs / 1000 + layer.durationSeconds;
 }
 
 export function projectDurationSeconds(project: AudioProject): number {
@@ -80,12 +88,23 @@ export function projectDurationSeconds(project: AudioProject): number {
 }
 
 /** Mix / publish length — muted and empty layers do not extend the final audio. */
-export function mixDurationSeconds(project: AudioProject): number {
+export function mixDurationSeconds(
+  project: AudioProject,
+  options?: MixTimeShiftOptions,
+): number {
+  const timeShiftMs = options?.timeShiftMs ?? 0;
+
   return project.layers.reduce((max, layer) => {
     if (layer.muted || !layer.stemUri) {
       return max;
     }
-    return Math.max(max, layerEndSeconds(layer));
+
+    const offsetMs = effectiveLayerOffsetMs(
+      layer,
+      project.selectedLayerId,
+      timeShiftMs,
+    );
+    return Math.max(max, layerEndSeconds(layer, offsetMs));
   }, 0);
 }
 
@@ -94,17 +113,29 @@ export type MixInput = {
   delayMs: number;
 };
 
-export function unmutedMixInputs(project: AudioProject): MixInput[] {
+export function unmutedMixInputs(
+  project: AudioProject,
+  options?: MixTimeShiftOptions,
+): MixInput[] {
+  const timeShiftMs = options?.timeShiftMs ?? 0;
+
   return project.layers
     .filter((layer) => !layer.muted && layer.stemUri)
     .map((layer) => ({
       uri: layer.stemUri as string,
-      delayMs: Math.max(0, Math.round(layer.offsetMs)),
+      delayMs: effectiveLayerOffsetMs(
+        layer,
+        project.selectedLayerId,
+        timeShiftMs,
+      ),
     }));
 }
 
-export function unmutedStems(project: AudioProject): string[] {
-  return unmutedMixInputs(project).map((input) => input.uri);
+export function unmutedStems(
+  project: AudioProject,
+  options?: MixTimeShiftOptions,
+): string[] {
+  return unmutedMixInputs(project, options).map((input) => input.uri);
 }
 
 export function selectedLayer(project: AudioProject): ProjectLayer | null {
