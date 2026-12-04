@@ -116,6 +116,7 @@ function refreshPublicMetadata(trackId: string) {
         playCount: detail.playCount,
         playsLabel: formatPlaysLabel(detail.playCount),
         commentCount: detail.commentCount,
+        hasLyrics: detail.hasLyrics,
         durationSec: detail.durationSec,
         isLiked: detail.isLiked,
         isFollowingArtist: detail.artist.isFollowing,

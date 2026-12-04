@@ -23,6 +23,8 @@ import {
   mapCommentToPlayerComment,
 } from '../utils/map-comment-to-player-comment';
 
+import { PlayerAtmosphereCard } from './player-atmosphere-card';
+
 const COMMENT_MAX_LENGTH = 300;
 const PREVIEW_COUNT = 3;
 
@@ -30,6 +32,7 @@ type PlayerCommentsProps = {
   trackId?: string;
   commentCount?: number;
   comments?: PlayerComment[];
+  coverUrl?: string | null;
   onComposerFocus?: () => void;
   /** `sheet` — no card chrome / title (host provides them). */
   variant?: 'card' | 'sheet';
@@ -139,6 +142,7 @@ type CommentsCardProps = {
   onReply?: (comment: PlayerComment) => void;
   onDelete?: (comment: PlayerComment) => void;
   onComposerFocus?: () => void;
+  coverUrl?: string | null;
   variant?: 'card' | 'sheet';
 };
 
@@ -160,17 +164,13 @@ function CommentsCard({
   onReply,
   onDelete,
   onComposerFocus,
+  coverUrl,
   variant = 'card',
 }: CommentsCardProps) {
   const isSheet = variant === 'sheet';
 
-  return (
-    <View
-      className={
-        isSheet
-          ? 'gap-4'
-          : 'gap-4 rounded-2xl border border-white/5 bg-surface-container p-4'
-      }>
+  const body = (
+    <>
       {isSheet ? null : (
         <View className="flex-row items-center justify-between gap-3">
           <Text variant="title-md" className="text-on-surface">
@@ -290,18 +290,28 @@ function CommentsCard({
           <ArrowUp size={16} color="#3C0091" strokeWidth={2.4} />
         </Pressable>
       </View>
-    </View>
+    </>
+  );
+
+  if (isSheet) {
+    return <View className="gap-4">{body}</View>;
+  }
+
+  return (
+    <PlayerAtmosphereCard coverUrl={coverUrl}>{body}</PlayerAtmosphereCard>
   );
 }
 
 function FixtureComments({
   commentCount,
   comments,
+  coverUrl,
   onComposerFocus,
   variant = 'card',
 }: {
   commentCount: number;
   comments: PlayerComment[];
+  coverUrl?: string | null;
   onComposerFocus?: () => void;
   variant?: 'card' | 'sheet';
 }) {
@@ -314,6 +324,7 @@ function FixtureComments({
       draft={draft}
       onDraftChange={setDraft}
       onComposerFocus={onComposerFocus}
+      coverUrl={coverUrl}
       variant={variant}
     />
   );
@@ -321,10 +332,12 @@ function FixtureComments({
 
 function LiveComments({
   trackId,
+  coverUrl,
   onComposerFocus,
   variant = 'card',
 }: {
   trackId: string;
+  coverUrl?: string | null;
   onComposerFocus?: () => void;
   variant?: 'card' | 'sheet';
 }) {
@@ -408,6 +421,7 @@ function LiveComments({
         onReply={setReplyTo}
         onDelete={removeComment}
         onComposerFocus={onComposerFocus}
+        coverUrl={coverUrl}
         variant={variant}
       />
       {dialog}
@@ -419,6 +433,7 @@ export function PlayerComments({
   trackId,
   commentCount = 382,
   comments = PLAYER_COMMENTS,
+  coverUrl,
   onComposerFocus,
   variant = 'card',
 }: PlayerCommentsProps) {
@@ -427,6 +442,7 @@ export function PlayerComments({
       <LiveComments
         key={trackId}
         trackId={trackId}
+        coverUrl={coverUrl}
         onComposerFocus={onComposerFocus}
         variant={variant}
       />
@@ -436,6 +452,7 @@ export function PlayerComments({
   return (
     <FixtureComments
       commentCount={commentCount}
+      coverUrl={coverUrl}
       comments={comments}
       onComposerFocus={onComposerFocus}
       variant={variant}

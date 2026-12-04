@@ -1,4 +1,5 @@
 import {
+  AlignLeft,
   Check,
   Clapperboard,
   CloudUpload,
@@ -25,6 +26,7 @@ type TrackActionsDialogProps = {
   onBackup: () => void;
   onPublish: () => void;
   onUnpublish: () => void;
+  onLyrics?: () => void;
   onCreateFeedClip?: () => void;
   onEditFeedClip?: () => void;
   onRemoveFeedClip?: () => void;
@@ -46,6 +48,7 @@ export function TrackActionsDialog({
   onBackup,
   onPublish,
   onUnpublish,
+  onLyrics,
   onCreateFeedClip,
   onEditFeedClip,
   onRemoveFeedClip,
@@ -90,6 +93,17 @@ export function TrackActionsDialog({
           disabled: busy || (!published && !synced),
           onPress: published ? onUnpublish : onPublish,
         },
+        ...(synced && onLyrics
+          ? [
+              {
+                key: 'lyrics',
+                label: 'Lyrics',
+                icon: AlignLeft,
+                disabled: busy,
+                onPress: onLyrics,
+              },
+            ]
+          : []),
         ...(published && !hasFeedClip && onCreateFeedClip
           ? [
               {

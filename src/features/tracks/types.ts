@@ -55,6 +55,7 @@ export type TrackListItem = {
   coverUrl: string | null;
   playCount: number;
   feedClipId?: string | null;
+  hasLyrics?: boolean;
   publishedAt: string | null;
   createdAt: string;
 };
@@ -73,6 +74,7 @@ export type TrackDetail = {
   genres: string[];
   keywords: string[];
   playCount: number;
+  hasLyrics?: boolean;
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -148,6 +150,7 @@ export type PublishedTrackItem = {
   mixUrl: string | null;
   coverUrl: string | null;
   playCount: number;
+  hasLyrics?: boolean;
   publishedAt: string | null;
   createdAt: string;
 };
@@ -168,6 +171,7 @@ export type PublicTrackDetail = {
   playCount: number;
   likeCount: number;
   commentCount: number;
+  hasLyrics: boolean;
   isLiked: boolean;
   artist: {
     id: string;

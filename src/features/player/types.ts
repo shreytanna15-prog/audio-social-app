@@ -17,6 +17,7 @@ export type PlayerTrack = {
   /** Server liked state on cold open; falls back to likes cache. */
   isLiked?: boolean;
   commentCount?: number;
+  hasLyrics?: boolean;
   durationSec?: number;
   verified?: boolean;
   isFollowingArtist?: boolean;

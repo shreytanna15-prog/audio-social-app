@@ -695,7 +695,10 @@ export function LibraryScreen() {
           if (!open) closeTrackMenu();
         }}
         title={menuTrack?.title ?? ''}
-        synced={menuTrack?.storageState === 'SYNCED'}
+        synced={
+          menuTrack?.storageState === 'SYNCED' ||
+          menuTrack?.storageState === 'CLOUD_ONLY'
+        }
         published={menuTrack?.status === 'PUBLISHED'}
         canBackup={Boolean(menuTrack?.localUri)}
         hasFeedClip={Boolean(menuTrack?.feedClipId)}
@@ -705,6 +708,14 @@ export function LibraryScreen() {
         onBackup={backupFromMenu}
         onPublish={publishFromMenu}
         onUnpublish={unpublishFromMenu}
+        onLyrics={() => {
+          if (!menuTrack) return;
+          const id = menuTrack.id;
+          closeTrackMenu();
+          push(
+            `/edit-lyrics?trackId=${encodeURIComponent(id)}` as Href,
+          );
+        }}
         onCreateFeedClip={() => {
           if (!menuTrack) return;
           const id = menuTrack.id;

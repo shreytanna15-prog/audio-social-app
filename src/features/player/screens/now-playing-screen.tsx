@@ -28,7 +28,7 @@ import { AppHeader } from '@/shared/components/layout/app-header';
 import { Text } from '@/shared/components/ui/text';
 import { useNavigationGuard } from '@/shared/lib/use-navigation-guard';
 
-import { PlayerComments } from '../components/player-comments';
+import { PlayerContentDock } from '../components/player-content-dock';
 import { PlayerProgress } from '../components/player-progress';
 import { usePlayerStore } from '../store/player.store';
 import type { RepeatMode } from '../types';
@@ -328,9 +328,12 @@ export function NowPlayingScreen() {
           )}
         </View>
 
-        <PlayerComments
+        <PlayerContentDock
+          key={track.id}
           trackId={track.id}
           commentCount={commentCount}
+          hasLyrics={Boolean(track.hasLyrics)}
+          coverUrl={track.coverUrl}
           onComposerFocus={scrollComposerIntoView}
         />
       </ScrollView>
