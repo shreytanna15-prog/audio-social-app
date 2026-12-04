@@ -1,7 +1,7 @@
 import { AudioLines, Layers } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 
 import {
   createLayer,
@@ -17,6 +17,7 @@ import {
 import { useMultitrackEntryStore } from '@/features/studio/store/multitrack-entry.store';
 import { useQuickRecordStore } from '@/features/studio/store/quick-record.store';
 import { useStudioProjectContextStore } from '@/features/studio/store/studio-project-context.store';
+import { useAddAudioSourceDialog } from '@/features/studio/components/add-audio-source-dialog';
 import { CreateOptionRow } from '@/shared/components/create/create-option-row';
 import { ScreenHeader } from '@/shared/components/layout/screen-header';
 import { useFeedbackDialog } from '@/shared/components/ui/feedback-dialog';
@@ -28,7 +29,7 @@ import { useNavigationGuard } from '@/shared/lib/use-navigation-guard';
  * Multi → Multitrack with layer 1.
  */
 export function ImportAudioScreen() {
-  const { replace } = useRouter();
+  const { replace, push } = useRouter();
   const { guard } = useNavigationGuard();
   const hydrateFromImport = useQuickRecordStore((s) => s.hydrateFromImport);
   const setPendingProject = useMultitrackEntryStore((s) => s.setPendingProject);
@@ -37,6 +38,10 @@ export function ImportAudioScreen() {
   const [preparing, setPreparing] = useState(false);
   const busyRef = useRef(false);
   const { showError, dialog } = useFeedbackDialog();
+  const {
+    promptAddAudioSource,
+    dialog: addAudioDialog,
+  } = useAddAudioSourceDialog();
 
   const beginBusy = () => {
     if (busyRef.current) {
@@ -164,7 +169,18 @@ export function ImportAudioScreen() {
           iconColor={StudioColors.primaryTonal}
           disabled={busy}
           onPress={() => {
-            void runImportMulti();
+            promptAddAudioSource({
+              title: 'Multi-track audio',
+              message: 'Start with a file from your device or a catalog beat.',
+              onFromDevice: () => {
+                void runImportMulti();
+              },
+              onBrowseBeats: () => {
+                guard(() =>
+                  push('/studio/browse-beats?mode=entry' as Href),
+                );
+              },
+            });
           }}
         />
       </View>
@@ -175,6 +191,7 @@ export function ImportAudioScreen() {
         detail="Preparing your audio file."
       />
       {dialog}
+      {addAudioDialog}
     </View>
   );
 }

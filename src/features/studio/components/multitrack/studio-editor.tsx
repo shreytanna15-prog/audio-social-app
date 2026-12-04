@@ -1,6 +1,11 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useNavigation } from 'expo-router';
+import {
+  useFocusEffect,
+  useNavigation,
+  useRouter,
+  type Href,
+} from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RecordingOptimizeOverlay } from '@/features/audio/components/recording-optimize-overlay';
@@ -11,11 +16,18 @@ import { VocalLayerFx } from '@/features/studio/components/multitrack/vocal-laye
 import { useRecordingEditorUnsavedGuard } from '@/features/audio/hooks/use-recording-editor-unsaved-guard';
 import { useStudioPlayback } from '@/features/audio/hooks/use-studio-playback';
 import { useMultitrackSession } from '@/features/studio/hooks/use-multitrack-session';
+import { useCatalogBeatHandoffStore } from '@/features/studio/store/catalog-beat-handoff.store';
+import { useAddAudioSourceDialog } from '@/features/studio/components/add-audio-source-dialog';
 import type { StudioEditorProps } from '@/features/audio/types/studio';
 import { useFeedbackDialog } from '@/shared/components/ui/feedback-dialog';
 
 export function StudioEditor(props: StudioEditorProps) {
   const { confirm, dialog } = useFeedbackDialog();
+  const {
+    promptAddAudioSource,
+    dialog: addAudioDialog,
+  } = useAddAudioSourceDialog();
+  const { push } = useRouter();
   const confirmRemoveLayer = useCallback(
     (layerName: string, onConfirm: () => void) => {
       confirm('Remove layer?', `Remove ${layerName} from this recording?`, {
@@ -30,6 +42,22 @@ export function StudioEditor(props: StudioEditorProps) {
   const studio = useMultitrackSession({ ...props, confirmRemoveLayer });
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+
+  useFocusEffect(
+    useCallback(() => {
+      const pending =
+        useCatalogBeatHandoffStore.getState().consumePendingPreparedBeat();
+      if (!pending) {
+        return;
+      }
+      studio.addPreparedBeatLayer({
+        uri: pending.uri,
+        durationSeconds: pending.durationSeconds,
+        peaks: pending.peaks,
+        displayName: pending.displayName,
+      });
+    }, [studio.addPreparedBeatLayer]),
+  );
 
   useRecordingEditorUnsavedGuard({
     enabled: props.isPending,
@@ -147,6 +175,7 @@ export function StudioEditor(props: StudioEditorProps) {
   return (
     <View style={styles.screen}>
       {dialog}
+      {addAudioDialog}
       <View style={styles.stage}>
         <StudioTrackStack
           layers={studio.project.layers}
@@ -205,7 +234,14 @@ export function StudioEditor(props: StudioEditorProps) {
             void studio.addVocalLayer();
           }}
           onAddBeat={() => {
-            void studio.addBeat();
+            promptAddAudioSource({
+              onFromDevice: () => {
+                void studio.addBeat();
+              },
+              onBrowseBeats: () => {
+                push('/studio/browse-beats?mode=session' as Href);
+              },
+            });
           }}
           onRecord={() => {
             playback.pause();
@@ -219,7 +255,7 @@ export function StudioEditor(props: StudioEditorProps) {
           }}
           onTogglePlay={() => {
             if (!playback.hasTracks) {
-              Alert.alert('Nothing to play', 'Record, add a beat, or unmute a layer first.');
+              Alert.alert('Nothing to play', 'Record, add audio, or unmute a layer first.');
               return;
             }
             playback.togglePlayback();

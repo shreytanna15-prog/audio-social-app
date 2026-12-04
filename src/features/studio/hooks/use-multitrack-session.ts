@@ -473,6 +473,44 @@ export function useMultitrackSession({
     return () => clearInterval(interval);
   }, [handleStopPress, isRecording]);
 
+  const addPreparedBeatLayer = useCallback(
+    (input: {
+      uri: string;
+      durationSeconds: number;
+      peaks: number[];
+      displayName?: string;
+    }) => {
+      if (!canAddLayer(projectRef.current.layers)) {
+        Alert.alert(
+          'Layer limit',
+          `This project already has ${MAX_PROJECT_LAYERS} layers.`,
+        );
+        return false;
+      }
+
+      const currentProject = projectRef.current;
+      const layer = createLayer({
+        kind: 'beat',
+        name:
+          input.displayName?.trim() ||
+          nextLayerName(currentProject.layers, 'beat'),
+        stemUri: input.uri,
+        baselineUri: input.uri,
+        sourceUri: input.uri,
+        durationSeconds: input.durationSeconds,
+        peaks: input.peaks,
+      });
+
+      commitProject({
+        ...currentProject,
+        layers: [...currentProject.layers, layer],
+        selectedLayerId: layer.id,
+      });
+      return true;
+    },
+    [commitProject],
+  );
+
   const addBeat = useCallback(async () => {
     if (isRecording || isOptimizing || isImportingBeat) {
       return;
@@ -501,31 +539,25 @@ export function useMultitrackSession({
         beat.uri,
         peakBarCountForDuration(beat.durationSeconds),
       );
-      const currentProject = projectRef.current;
-      const layer = createLayer({
-        kind: 'beat',
-        name: nextLayerName(currentProject.layers, 'beat'),
-        stemUri: beat.uri,
-        baselineUri: beat.uri,
-        sourceUri: beat.uri,
+      addPreparedBeatLayer({
+        uri: beat.uri,
         durationSeconds: beat.durationSeconds,
         peaks,
       });
-
-      commitProject({
-        ...currentProject,
-        layers: [...currentProject.layers, layer],
-        selectedLayerId: layer.id,
-      });
     } catch (error) {
       Alert.alert(
-        'Could not add beat',
+        'Could not add audio',
         error instanceof Error ? error.message : 'Could not import that file.',
       );
     } finally {
       setIsImportingBeat(false);
     }
-  }, [commitProject, isImportingBeat, isOptimizing, isRecording]);
+  }, [
+    addPreparedBeatLayer,
+    isImportingBeat,
+    isOptimizing,
+    isRecording,
+  ]);
 
   const addVocalLayer = useCallback(async () => {
     const currentProject = projectRef.current;
@@ -784,12 +816,14 @@ export function useMultitrackSession({
     handleRecordPress,
     handleStopPress,
     addBeat,
+    addPreparedBeatLayer,
     addVocalLayer,
     selectLayer,
     renameLayer,
     toggleMute,
     removeLayer,
     applyVocalStem,
+    setProject: commitProject,
     handleDone,
     handleDiscard,
     persistPendingWork,

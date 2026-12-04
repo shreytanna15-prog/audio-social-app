@@ -344,7 +344,7 @@ export function MultitrackLayerStack({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Add beat"
+          accessibilityLabel="Add audio"
           disabled={!canAdd || !canEdit}
           onPress={onAddBeat}
           className={cn(
@@ -353,7 +353,7 @@ export function MultitrackLayerStack({
           )}>
           <FileMusic size={16} color="#CBC3D7" strokeWidth={2} />
           <Text variant="label-md" className="text-on-surface">
-            Add Beat
+            Add audio
           </Text>
         </Pressable>
       </View>

@@ -106,13 +106,13 @@ export function StudioTransport({
           disabled={addDisabled}
           onPress={onAddBeat}
           accessibilityRole="button"
-          accessibilityLabel="Add beat"
+          accessibilityLabel="Add audio"
           style={({ pressed }) => [
             styles.add,
             addDisabled && styles.disabled,
             pressed && !addDisabled && styles.pressed,
           ]}>
-          <Text style={styles.addLabel}>+ Beat</Text>
+          <Text style={styles.addLabel}>+ Audio</Text>
         </Pressable>
       </View>
 

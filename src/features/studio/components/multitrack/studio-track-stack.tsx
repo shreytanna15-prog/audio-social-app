@@ -352,7 +352,7 @@ export function StudioTrackStack({
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>No layers yet</Text>
             <Text style={styles.emptyHint}>
-              Tap Rec for Vocals 1, or + Beat to import a beat.
+              Tap Rec for Vocals 1, or + Audio to add a file or catalog beat.
             </Text>
           </View>
         )}

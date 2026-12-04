@@ -299,7 +299,7 @@ export function useMultitrackStudioScreen(
 
   const togglePlayback = useCallback(() => {
     if (!playback.hasTracks) {
-      Alert.alert('Nothing to play', 'Record, add a beat, or unmute a layer first.');
+      Alert.alert('Nothing to play', 'Record, add audio, or unmute a layer first.');
       return;
     }
     playback.togglePlayback();

@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from 'react';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,6 +18,9 @@ import { QuickRecordTimeline } from '@/features/studio/components/quick-record-w
 import { StudioSessionTitle } from '@/features/studio/components/studio-session-title';
 import { showPostPublishFeedClipPrompt } from '@/features/feed/utils/post-publish-feed-clip-prompt';
 import { useMultitrackStudioScreen } from '@/features/studio/hooks/use-multitrack-studio-screen';
+import { useSafeModeApply } from '@/features/studio/hooks/use-safe-mode-apply';
+import { useCatalogBeatHandoffStore } from '@/features/studio/store/catalog-beat-handoff.store';
+import { useAddAudioSourceDialog } from '@/features/studio/components/add-audio-source-dialog';
 import {
   TanpuraPanel,
   TanpuraTriggerButton,
@@ -35,8 +39,13 @@ const DEFAULT_SESSION_TITLE = 'Untitled Session';
  */
 export function MultitrackStudioScreen() {
   const insets = useSafeAreaInsets();
+  const { push } = useRouter();
   useAudioRecorderBinding();
   const { show, confirm, showError, dialog } = useFeedbackDialog();
+  const {
+    promptAddAudioSource,
+    dialog: addAudioDialog,
+  } = useAddAudioSourceDialog();
   const [publishOpen, setPublishOpen] = useState(false);
   const [exportSettingsOpen, setExportSettingsOpen] = useState(false);
   const confirmRemoveLayer = useCallback(
@@ -65,6 +74,24 @@ export function MultitrackStudioScreen() {
     confirmRemoveLayer,
     confirmDiscardSession,
   });
+
+  const addPreparedBeatLayer = session.studio.addPreparedBeatLayer;
+  useFocusEffect(
+    useCallback(() => {
+      const pending =
+        useCatalogBeatHandoffStore.getState().consumePendingPreparedBeat();
+      if (!pending) {
+        return;
+      }
+      addPreparedBeatLayer({
+        uri: pending.uri,
+        durationSeconds: pending.durationSeconds,
+        peaks: pending.peaks,
+        displayName: pending.displayName,
+      });
+    }, [addPreparedBeatLayer]),
+  );
+
   const monitor = useInputMonitor();
   const tanpura = useTanpuraController({
     isRecording: session.studio.isRecording,
@@ -103,6 +130,24 @@ export function MultitrackStudioScreen() {
   const publishTrack = trackId ? { id: trackId, title } : null;
   const publishDisabled =
     !hasTake || studio.isRecording || busy || isSaving || isSyncing;
+
+  const safeMode = useSafeModeApply({
+    project: studio.project,
+    isBlocked:
+      studio.isRecording ||
+      busy ||
+      isSaving ||
+      studio.isOptimizing ||
+      studio.isFinalizing,
+    onCommitProject: studio.setProject,
+    showError,
+  });
+
+  useEffect(() => {
+    if (safeMode.isApplying) {
+      setExportSettingsOpen(false);
+    }
+  }, [safeMode.isApplying]);
 
   const playbackRef = useRef(playback);
   playbackRef.current = playback;
@@ -232,7 +277,14 @@ export function MultitrackStudioScreen() {
               void studio.addVocalLayer();
             }}
             onAddBeat={() => {
-              void studio.addBeat();
+              promptAddAudioSource({
+                onFromDevice: () => {
+                  void studio.addBeat();
+                },
+                onBrowseBeats: () => {
+                  push('/studio/browse-beats?mode=session' as Href);
+                },
+              });
             }}
           />
         </View>
@@ -281,7 +333,10 @@ export function MultitrackStudioScreen() {
         paused={false}
       />
 
-      <QuickRecordProcessingOverlay visible={overlayVisible} title={overlayTitle} />
+      <QuickRecordProcessingOverlay
+        visible={overlayVisible || safeMode.isApplying}
+        title={safeMode.isApplying ? 'Applying Safe Mode…' : overlayTitle}
+      />
 
       <TrackPublishSheet
         open={publishOpen}
@@ -312,8 +367,13 @@ export function MultitrackStudioScreen() {
         open={exportSettingsOpen}
         onOpenChange={setExportSettingsOpen}
         bottomOffset={insets.bottom}
+        safeModeCanApply={safeMode.canApply}
+        safeModeIsApplying={safeMode.isApplying}
+        safeModeDisableReason={safeMode.disableReason}
+        onApplySafeMode={safeMode.requestApply}
       />
       {dialog}
+      {addAudioDialog}
     </View>
   );
 }

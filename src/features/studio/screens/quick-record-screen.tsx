@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,6 +15,8 @@ import { QuickRecordProcessingOverlay } from '@/features/studio/components/quick
 import { QuickRecordTimer } from '@/features/studio/components/quick-record-timer';
 import { QuickRecordWaveform } from '@/features/studio/components/quick-record-waveform';
 import { useQuickRecordSession } from '@/features/studio/hooks/use-quick-record-session';
+import { useSafeModeApply } from '@/features/studio/hooks/use-safe-mode-apply';
+import { useQuickRecordStore } from '@/features/studio/store/quick-record.store';
 import {
   TanpuraPanel,
   TanpuraTriggerButton,
@@ -29,7 +31,7 @@ const CAPTURE_WAVE_HEIGHT = 72;
 export function QuickRecordScreen() {
   const insets = useSafeAreaInsets();
   useAudioRecorderBinding();
-  const { confirm, dialog } = useFeedbackDialog();
+  const { confirm, showError, dialog } = useFeedbackDialog();
   const confirmDiscard = useCallback(
     (onConfirm: () => void) => {
       confirm('Discard recording?', 'Your take will be lost.', {
@@ -42,6 +44,7 @@ export function QuickRecordScreen() {
     [confirm],
   );
   const session = useQuickRecordSession({ confirmDiscard });
+  const setProject = useQuickRecordStore((s) => s.setProject);
   const monitor = useInputMonitor();
   const tanpura = useTanpuraController({
     isRecording: session.isRecording,
@@ -49,6 +52,18 @@ export function QuickRecordScreen() {
   const { requestClose } = session;
   const [windowStartSeconds, setWindowStartSeconds] = useState(0);
   const [exportSettingsOpen, setExportSettingsOpen] = useState(false);
+  const safeMode = useSafeModeApply({
+    project: session.project,
+    isBlocked: session.isBusy || session.isRecording,
+    onCommitProject: setProject,
+    showError,
+  });
+
+  useEffect(() => {
+    if (safeMode.isApplying) {
+      setExportSettingsOpen(false);
+    }
+  }, [safeMode.isApplying]);
 
   useFocusEffect(
     useCallback(() => {
@@ -68,9 +83,11 @@ export function QuickRecordScreen() {
     session.durationSeconds > 0
       ? session.currentTime / session.durationSeconds
       : 0;
-  const overlayTitle = session.isApplyingCaptureFx
-    ? 'Applying effects…'
-    : 'Cleaning take…';
+  const overlayTitle = safeMode.isApplying
+    ? 'Applying Safe Mode…'
+    : session.isApplyingCaptureFx
+      ? 'Applying effects…'
+      : 'Cleaning take…';
 
   return (
     <View
@@ -190,7 +207,7 @@ export function QuickRecordScreen() {
       </View>
 
       <QuickRecordProcessingOverlay
-        visible={session.isBusy}
+        visible={session.isBusy || safeMode.isApplying}
         title={overlayTitle}
       />
       <TanpuraPanel controller={tanpura} />
@@ -198,6 +215,10 @@ export function QuickRecordScreen() {
         open={exportSettingsOpen}
         onOpenChange={setExportSettingsOpen}
         bottomOffset={insets.bottom}
+        safeModeCanApply={safeMode.canApply}
+        safeModeIsApplying={safeMode.isApplying}
+        safeModeDisableReason={safeMode.disableReason}
+        onApplySafeMode={safeMode.requestApply}
       />
       {dialog}
     </View>
