@@ -1,14 +1,15 @@
-import { type Href, useRouter } from 'expo-router';
-import { ArrowLeft, Shield } from 'lucide-react-native';
-import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
+import { type Href, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, FlatList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppHeader } from '@/shared/components/layout/app-header';
+import { ScreenHeader } from '@/shared/components/layout/screen-header';
 import { Text } from '@/shared/components/ui/text';
 import { useNavigationGuard } from '@/shared/lib/use-navigation-guard';
 
 import {
   useAcceptConversation,
+  useConversations,
   useDeclineConversation,
   useMessageRequests,
 } from '../api/hooks';
@@ -24,10 +25,23 @@ export function RequestsScreen() {
   const { back, canGoBack, replace, push } = useRouter();
   const { guard } = useNavigationGuard();
   const requestsQuery = useMessageRequests();
+  const conversationsQuery = useConversations();
   const accept = useAcceptConversation();
   const decline = useDeclineConversation();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [cardError, setCardError] = useState<{
+    id: string;
+    message: string;
+  } | null>(null);
 
   const requests = (requestsQuery.data ?? []).map(mapMessageRequest);
+
+  useFocusEffect(
+    useCallback(() => {
+      void requestsQuery.refetch();
+      void conversationsQuery.refetch();
+    }, [requestsQuery.refetch, conversationsQuery.refetch]),
+  );
 
   const handleBack = () => {
     if (canGoBack()) {
@@ -38,46 +52,49 @@ export function RequestsScreen() {
   };
 
   const handleAccept = (id: string) => {
+    if (busyId) return;
+    setBusyId(id);
+    setCardError(null);
     accept.mutate(id, {
       onSuccess: (conversation) => {
+        setBusyId(null);
         guard(() => push(`/message/${conversation.id}` as Href));
+      },
+      onError: () => {
+        setBusyId(null);
+        setCardError({ id, message: 'Couldn’t accept. Try again.' });
       },
     });
   };
 
   const handleDecline = (id: string) => {
-    decline.mutate(id);
+    if (busyId) return;
+    setBusyId(id);
+    setCardError(null);
+    decline.mutate(id, {
+      onSuccess: () => {
+        setBusyId(null);
+      },
+      onError: () => {
+        setBusyId(null);
+        setCardError({ id, message: 'Couldn’t decline. Try again.' });
+      },
+    });
   };
 
   return (
     <View className="flex-1 bg-background">
-      <AppHeader />
-
-      <View className="flex-row items-center gap-2 px-3 pb-3 pt-2">
-        <Pressable
-          onPress={handleBack}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          hitSlop={8}
-          className="h-10 w-10 items-center justify-center rounded-full active:bg-white/5">
-          <ArrowLeft size={22} color="#E4E1EA" strokeWidth={2} />
-        </Pressable>
-
-        <View className="min-w-0 flex-1 flex-row items-center gap-2">
-          <Text variant="headline-lg-mobile" className="text-on-surface">
-            Requests
-          </Text>
-          <RequestCountBadge count={requests.length} />
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Safety settings"
-          hitSlop={8}
-          className="h-10 w-10 items-center justify-center rounded-full active:bg-white/5">
-          <Shield size={20} color="#E4E1EA" strokeWidth={1.9} />
-        </Pressable>
-      </View>
+      <ScreenHeader
+        title={
+          <View className="flex-row items-center justify-center gap-2">
+            <Text variant="title-md" className="text-on-surface">
+              Requests
+            </Text>
+            <RequestCountBadge count={requests.length} />
+          </View>
+        }
+        onBack={handleBack}
+      />
 
       {requestsQuery.isLoading ? (
         <View className="flex-1 items-center justify-center">
@@ -108,32 +125,16 @@ export function RequestsScreen() {
             <View className="pb-3">
               <RequestCard
                 request={item}
+                busy={busyId === item.id}
+                disabled={busyId != null && busyId !== item.id}
+                errorMessage={
+                  cardError?.id === item.id ? cardError.message : null
+                }
                 onAccept={handleAccept}
                 onDecline={handleDecline}
               />
             </View>
           )}
-          ListFooterComponent={
-            requests.length > 0 ? (
-              <View className="items-center gap-1.5 px-8 pb-4 pt-4">
-                <View className="flex-row items-center gap-2">
-                  <View
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: ACCENT }}
-                  />
-                  <Text variant="body-md" className="text-on-surface-variant">
-                    You have {requests.length} pending request
-                    {requests.length === 1 ? '' : 's'}
-                  </Text>
-                </View>
-                <Text
-                  variant="caption"
-                  className="text-center text-on-surface-variant/80">
-                  Filtered according to your collaborative artist preferences.
-                </Text>
-              </View>
-            ) : null
-          }
           ListEmptyComponent={
             <View className="items-center gap-2 px-8 pt-16">
               <Text variant="title-md" className="text-on-surface">

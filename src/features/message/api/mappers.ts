@@ -19,9 +19,7 @@ export function mapParticipant(
     id: participant.id,
     name: displayName,
     handle: `@${participant.username}`,
-    role: 'Artist',
     avatarUrl: participant.avatarUrl,
-    online: false,
   };
 }
 
@@ -32,10 +30,9 @@ export function mapConversationPreview(
     id: dto.id,
     status: dto.status,
     participant: mapParticipant(dto.participant),
-    previewKind: dto.previewKind,
+    previewKind: 'text',
     previewText: dto.previewText,
     lastMessageAt: dto.lastMessageAt ?? new Date(0).toISOString(),
-    unread: dto.unread,
   };
 }
 
@@ -50,29 +47,16 @@ export function mapMessageRequest(dto: MessageRequestDto): MessageRequest {
 }
 
 export function mapChatMessage(
-  dto: ChatMessageDto,
+  dto: ChatMessageDto & { clientStatus?: ChatMessage['clientStatus'] },
   currentUserId: string,
 ): ChatMessage {
-  const sender = dto.senderId === currentUserId ? 'me' : 'them';
-
-  if (dto.type === 'AUDIO') {
-    return {
-      id: dto.id,
-      conversationId: dto.conversationId,
-      kind: 'voice-note',
-      audioUrl: dto.audioUrl,
-      durationMs: dto.durationMs ?? 0,
-      sender,
-      sentAt: dto.createdAt,
-    };
-  }
-
   return {
     id: dto.id,
     conversationId: dto.conversationId,
     kind: 'text',
     body: dto.body ?? '',
-    sender,
+    sender: dto.senderId === currentUserId ? 'me' : 'them',
     sentAt: dto.createdAt,
+    ...(dto.clientStatus ? { clientStatus: dto.clientStatus } : {}),
   };
 }

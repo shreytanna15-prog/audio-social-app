@@ -1,15 +1,16 @@
-import { type Href, useRouter } from 'expo-router';
-import { ActivityIndicator, FlatList, View } from 'react-native';
+import { type Href, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback } from 'react';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 
 import { AppHeader } from '@/shared/components/layout/app-header';
 import { Text } from '@/shared/components/ui/text';
 import { useNavigationGuard } from '@/shared/lib/use-navigation-guard';
+import { cn } from '@/shared/lib/utils';
 
 import { useConversations, useMessageRequests } from '../api/hooks';
 import { mapConversationPreview } from '../api/mappers';
 import { ConversationRow } from '../components/conversation-row';
 import { MessageSearchBar } from '../components/message-search-bar';
-import { MessageSegmentTabs } from '../components/message-segment-tabs';
 import { useMessageStore } from '../store/message.store';
 
 const ACCENT = '#D0BCFF';
@@ -23,10 +24,18 @@ export function MessagesScreen() {
   const conversationsQuery = useConversations();
   const requestsQuery = useMessageRequests();
 
+  useFocusEffect(
+    useCallback(() => {
+      void conversationsQuery.refetch();
+      void requestsQuery.refetch();
+    }, [conversationsQuery.refetch, requestsQuery.refetch]),
+  );
+
   const conversations = (conversationsQuery.data ?? []).map(
     mapConversationPreview,
   );
   const requestCount = requestsQuery.data?.length ?? 0;
+  const hasRequests = requestCount > 0;
 
   const query = searchQuery.trim().toLowerCase();
   const filtered =
@@ -51,17 +60,32 @@ export function MessagesScreen() {
       <AppHeader />
 
       <View className="gap-4 pb-2 pt-3">
-        <Text variant="headline-lg-mobile" className="px-4 text-on-surface">
-          Chat
-        </Text>
+        <View className="flex-row items-center justify-between gap-3 px-4">
+          <Text variant="headline-lg-mobile" className="text-on-surface">
+            Chat
+          </Text>
+          <Pressable
+            onPress={openRequests}
+            accessibilityRole="button"
+            accessibilityLabel={
+              hasRequests
+                ? `Requests, ${requestCount} pending`
+                : 'Requests'
+            }
+            hitSlop={8}
+            className="py-1 active:opacity-70">
+            <Text
+              variant="label-md"
+              className={cn(
+                'font-semibold',
+                hasRequests ? 'text-primary' : 'text-on-surface-variant',
+              )}>
+              {hasRequests ? `Requests (${requestCount})` : 'Requests'}
+            </Text>
+          </Pressable>
+        </View>
         <MessageSearchBar value={searchQuery} onChangeText={setSearchQuery} />
-        <MessageSegmentTabs
-          active="messages"
-          requestCount={requestCount}
-          onChange={(segment) => {
-            if (segment === 'requests') openRequests();
-          }}
-        />
+        <View className="mx-4 border-b border-white/8" />
       </View>
 
       {conversationsQuery.isLoading ? (

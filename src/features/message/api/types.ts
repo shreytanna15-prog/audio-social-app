@@ -9,10 +9,9 @@ export type ConversationSummaryDto = {
   id: string;
   status: 'PENDING' | 'ACCEPTED' | 'DECLINED';
   participant: ChatParticipantDto;
-  previewKind: 'text' | 'voice-note';
+  previewKind: 'text';
   previewText: string;
   lastMessageAt: string | null;
-  unread: boolean;
 };
 
 export type MessageRequestDto = {
@@ -26,11 +25,8 @@ export type ChatMessageDto = {
   id: string;
   conversationId: string;
   senderId: string;
-  type: 'TEXT' | 'AUDIO';
+  type: 'TEXT';
   body: string | null;
-  audioUrl: string | null;
-  audioPath: string | null;
-  durationMs: number | null;
   createdAt: string;
 };
 
@@ -47,15 +43,6 @@ export type CreateConversationRequestResult = {
 export type ListMessagesResult = {
   messages: ChatMessageDto[];
   nextCursor: string | null;
-};
-
-export type AudioUploadUrlResult = {
-  messageId: string;
-  upload: {
-    path: string;
-    signedUrl: string;
-    token: string;
-  };
 };
 
 export type RealtimeTokenResult = {

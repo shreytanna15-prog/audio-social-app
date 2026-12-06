@@ -2,7 +2,11 @@ import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { useCreateConversationRequest } from '@/features/message/api/hooks';
+import { isApiError } from '@/core/api/errors';
+import {
+  useConversations,
+  useCreateConversationRequest,
+} from '@/features/message/api/hooks';
 import { Button } from '@/shared/components/ui/button';
 import { textareaClassName } from '@/shared/components/ui/field-styles';
 import {
@@ -26,6 +30,14 @@ type ProfileMessageSheetProps = {
   bottomOffset: number;
 };
 
+function isAlreadyAcceptedError(error: unknown) {
+  const message =
+    isApiError(error) || error instanceof Error
+      ? error.message.toLowerCase()
+      : '';
+  return message.includes('already accepted');
+}
+
 export function ProfileMessageSheet({
   open,
   onOpenChange,
@@ -38,6 +50,7 @@ export function ProfileMessageSheet({
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const createRequest = useCreateConversationRequest();
+  const conversationsQuery = useConversations();
 
   const handleClose = (next: boolean) => {
     if (!next) {
@@ -47,6 +60,20 @@ export function ProfileMessageSheet({
     onOpenChange(next);
   };
 
+  const openExistingAccepted = (
+    conversations = conversationsQuery.data,
+  ) => {
+    const match = (conversations ?? []).find(
+      (item) =>
+        item.status === 'ACCEPTED' && item.participant.id === targetUserId,
+    );
+    if (!match) return false;
+    setDraft('');
+    handleClose(false);
+    guard(() => push(`/message/${match.id}` as Href));
+    return true;
+  };
+
   const canSend = draft.trim().length > 0 && !createRequest.isPending;
 
   const handleSend = () => {
@@ -54,16 +81,21 @@ export function ProfileMessageSheet({
     if (!trimmed || createRequest.isPending) return;
     setError(null);
 
+    if (openExistingAccepted()) return;
+
     createRequest.mutate(
       { userId: targetUserId, body: trimmed },
       {
         onSuccess: (result) => {
           setDraft('');
           handleClose(false);
-          // Pending shows in Messages as “Pending”; open the thread to confirm send.
           guard(() => push(`/message/${result.conversation.id}` as Href));
         },
-        onError: (err) => {
+        onError: async (err) => {
+          if (isAlreadyAcceptedError(err)) {
+            const refreshed = await conversationsQuery.refetch();
+            if (openExistingAccepted(refreshed.data)) return;
+          }
           setError(
             err instanceof Error
               ? err.message

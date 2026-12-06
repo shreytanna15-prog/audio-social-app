@@ -36,6 +36,40 @@ export function formatMessageClock(iso: string): string {
   }).format(new Date(iso));
 }
 
+/** WhatsApp-style day chip for conversation history. */
+export function formatMessageDayLabel(
+  iso: string,
+  nowMs: number = Date.now(),
+): string {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then) || Number.isNaN(nowMs)) return '';
+
+  const thenDay = startOfDay(then);
+  const nowDay = startOfDay(nowMs);
+  const dayDiff = Math.round((nowDay - thenDay) / DAY);
+
+  if (dayDiff === 0) return 'Today';
+  if (dayDiff === 1) return 'Yesterday';
+  if (dayDiff > 1 && dayDiff < 7) {
+    return new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(
+      new Date(iso),
+    );
+  }
+
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date(iso));
+}
+
+export function isSameMessageDay(aIso: string, bIso: string): boolean {
+  const a = new Date(aIso).getTime();
+  const b = new Date(bIso).getTime();
+  if (Number.isNaN(a) || Number.isNaN(b)) return false;
+  return startOfDay(a) === startOfDay(b);
+}
+
 export function formatDurationClock(totalSec: number): string {
   const safe = Math.max(0, Math.floor(totalSec));
   const m = Math.floor(safe / 60);

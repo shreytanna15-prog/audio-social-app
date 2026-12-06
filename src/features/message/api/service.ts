@@ -2,7 +2,6 @@ import { apiRequest } from '@/core/api';
 import { getMe } from '@/features/profile/api/service';
 
 import type {
-  AudioUploadUrlResult,
   ChatMessageDto,
   ConversationSummaryDto,
   CreateConversationRequestBody,
@@ -84,26 +83,6 @@ export async function sendTextMessage(
   });
 }
 
-export async function createAudioUploadUrl(
-  id: string,
-): Promise<AudioUploadUrlResult> {
-  return apiRequest<AudioUploadUrlResult>({
-    path: `/api/conversations/${id}/audio-upload-url`,
-    method: 'POST',
-  });
-}
-
-export async function sendAudioMessage(
-  id: string,
-  payload: { path: string; durationMs: number },
-): Promise<ChatMessageDto> {
-  return apiRequest<ChatMessageDto>({
-    path: `/api/conversations/${id}/messages/audio`,
-    method: 'POST',
-    body: payload,
-  });
-}
-
 export async function createRealtimeToken(
   id: string,
 ): Promise<RealtimeTokenResult> {
@@ -111,23 +90,4 @@ export async function createRealtimeToken(
     path: `/api/conversations/${id}/realtime-token`,
     method: 'POST',
   });
-}
-
-export async function uploadChatAudio(
-  signedUrl: string,
-  localUri: string,
-): Promise<void> {
-  const response = await fetch(localUri);
-  const blob = await response.blob();
-  const uploadResponse = await fetch(signedUrl, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'audio/mp4',
-    },
-    body: blob,
-  });
-
-  if (!uploadResponse.ok) {
-    throw new Error(`Upload failed (${uploadResponse.status}). Try again.`);
-  }
 }

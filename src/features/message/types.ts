@@ -1,13 +1,10 @@
-export type MessagePreviewKind = 'text' | 'voice-note';
+export type MessagePreviewKind = 'text';
 
 export type MessageParticipant = {
   id: string;
   name: string;
   handle: string;
-  role: string;
   avatarUrl: string | null;
-  /** Online / active presence — UI-only stub in v1 */
-  online?: boolean;
 };
 
 export type ConversationPreview = {
@@ -18,7 +15,6 @@ export type ConversationPreview = {
   previewText: string;
   /** ISO timestamp of the latest activity */
   lastMessageAt: string;
-  unread: boolean;
 };
 
 export type MessageRequest = {
@@ -36,22 +32,8 @@ export type ChatTextMessage = {
   body: string;
   sender: 'me' | 'them';
   sentAt: string;
-  seen?: boolean;
+  /** Local-only: absent means confirmed server message */
+  clientStatus?: 'sending' | 'failed';
 };
 
-export type ChatVoiceNoteMessage = {
-  id: string;
-  conversationId: string;
-  kind: 'voice-note';
-  audioUrl: string | null;
-  durationMs: number;
-  sender: 'me' | 'them';
-  sentAt: string;
-};
-
-export type ChatMessage = ChatTextMessage | ChatVoiceNoteMessage;
-
-export type ConversationThread = {
-  conversationId: string;
-  messages: ChatMessage[];
-};
+export type ChatMessage = ChatTextMessage;

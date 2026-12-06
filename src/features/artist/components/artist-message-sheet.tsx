@@ -2,7 +2,11 @@ import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { useCreateConversationRequest } from '@/features/message/api/hooks';
+import { isApiError } from '@/core/api/errors';
+import {
+  useConversations,
+  useCreateConversationRequest,
+} from '@/features/message/api/hooks';
 import { Button } from '@/shared/components/ui/button';
 import { fieldClassName } from '@/shared/components/ui/field-styles';
 import { Input } from '@/shared/components/ui/input';
@@ -31,6 +35,14 @@ type ArtistMessageSheetProps = {
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function isAlreadyAcceptedError(error: unknown) {
+  const message =
+    isApiError(error) || error instanceof Error
+      ? error.message.toLowerCase()
+      : '';
+  return message.includes('already accepted');
+}
+
 export function ArtistMessageSheet({
   open,
   onOpenChange,
@@ -43,6 +55,7 @@ export function ArtistMessageSheet({
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const createRequest = useCreateConversationRequest();
+  const conversationsQuery = useConversations();
   const canMessage = Boolean(targetUserId && UUID_RE.test(targetUserId));
 
   const handleClose = (next: boolean) => {
@@ -51,6 +64,21 @@ export function ArtistMessageSheet({
       setError(null);
     }
     onOpenChange(next);
+  };
+
+  const openExistingAccepted = (
+    conversations = conversationsQuery.data,
+  ) => {
+    if (!targetUserId) return false;
+    const match = (conversations ?? []).find(
+      (item) =>
+        item.status === 'ACCEPTED' && item.participant.id === targetUserId,
+    );
+    if (!match) return false;
+    setDraft('');
+    handleClose(false);
+    guard(() => push(`/message/${match.id}` as Href));
+    return true;
   };
 
   const canSend =
@@ -63,6 +91,8 @@ export function ArtistMessageSheet({
     }
     setError(null);
 
+    if (openExistingAccepted()) return;
+
     createRequest.mutate(
       { userId: targetUserId, body: trimmed },
       {
@@ -71,7 +101,11 @@ export function ArtistMessageSheet({
           handleClose(false);
           guard(() => push(`/message/${result.conversation.id}` as Href));
         },
-        onError: (err) => {
+        onError: async (err) => {
+          if (isAlreadyAcceptedError(err)) {
+            const refreshed = await conversationsQuery.refetch();
+            if (openExistingAccepted(refreshed.data)) return;
+          }
           setError(
             err instanceof Error
               ? err.message
@@ -99,7 +133,6 @@ export function ArtistMessageSheet({
                   : 'Messaging is available on live artist profiles from search.'}
               </SheetDescription>
             </View>
-            {/* Header action stays above the IME — bottom Send is often covered on Android. */}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Send"

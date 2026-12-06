@@ -1,13 +1,12 @@
+import { SendHorizontal } from 'lucide-react-native';
+import { useState } from 'react';
 import {
-  AudioModule,
-  RecordingPresets,
-  setAudioModeAsync,
-  useAudioRecorder,
-  useAudioRecorderState,
-} from 'expo-audio';
-import { Mic, Plus, SendHorizontal, Smile, Square } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+  ActivityIndicator,
+  type NativeSyntheticEvent,
+  Pressable,
+  type TextInputContentSizeChangeEventData,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { embeddedInputClassName } from '@/shared/components/ui/field-styles';
@@ -15,11 +14,12 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { cn } from '@/shared/lib/utils';
 
 const ACCENT = '#D0BCFF';
-const ICON = '#CBC3D7';
+const LINE_HEIGHT = 20;
+const MIN_INPUT_HEIGHT = LINE_HEIGHT;
+const MAX_INPUT_HEIGHT = LINE_HEIGHT * 5;
 
 type ConversationComposerProps = {
   onSend: (text: string) => void;
-  onSendVoiceNote?: (input: { uri: string; durationMs: number }) => void;
   sending?: boolean;
   /** Override bottom safe-area padding (e.g. while IME is open). */
   bottomPadding?: number;
@@ -27,71 +27,40 @@ type ConversationComposerProps = {
 
 export function ConversationComposer({
   onSend,
-  onSendVoiceNote,
   sending = false,
   bottomPadding,
 }: ConversationComposerProps) {
   const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState('');
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
-  const recorderState = useAudioRecorderState(recorder);
-  const startedAtRef = useRef<number | null>(null);
-  const [recordingBusy, setRecordingBusy] = useState(false);
+  const [inputHeight, setInputHeight] = useState(MIN_INPUT_HEIGHT);
 
   const canSend = draft.trim().length > 0 && !sending;
-  const isRecording = recorderState.isRecording;
   const resolvedBottomPad = bottomPadding ?? Math.max(insets.bottom, 10);
+  const scrollEnabled = inputHeight >= MAX_INPUT_HEIGHT;
 
-  useEffect(() => {
-    return () => {
-      if (recorderState.isRecording) {
-        void recorder.stop().catch(() => undefined);
-      }
-    };
-  }, [recorder, recorderState.isRecording]);
+  const resetInput = () => {
+    setDraft('');
+    setInputHeight(MIN_INPUT_HEIGHT);
+  };
 
   const handleSend = () => {
     if (!canSend) return;
     onSend(draft);
-    setDraft('');
+    resetInput();
   };
 
-  const startRecording = async () => {
-    if (!onSendVoiceNote || recordingBusy || sending) return;
-    try {
-      setRecordingBusy(true);
-      const permission = await AudioModule.requestRecordingPermissionsAsync();
-      if (!permission.granted) return;
-
-      await setAudioModeAsync({
-        allowsRecording: true,
-        playsInSilentMode: true,
-      });
-      await recorder.prepareToRecordAsync();
-      recorder.record();
-      startedAtRef.current = Date.now();
-    } finally {
-      setRecordingBusy(false);
+  const handleChangeText = (text: string) => {
+    setDraft(text);
+    if (text.length === 0) {
+      setInputHeight(MIN_INPUT_HEIGHT);
     }
   };
 
-  const stopRecording = async () => {
-    if (!onSendVoiceNote || !isRecording) return;
-    try {
-      setRecordingBusy(true);
-      await recorder.stop();
-      const uri = recorder.uri;
-      const durationMs = Math.max(
-        1,
-        Date.now() - (startedAtRef.current ?? Date.now()),
-      );
-      startedAtRef.current = null;
-      if (uri) {
-        onSendVoiceNote({ uri, durationMs });
-      }
-    } finally {
-      setRecordingBusy(false);
-    }
+  const handleContentSizeChange = (
+    event: NativeSyntheticEvent<TextInputContentSizeChangeEventData>,
+  ) => {
+    const next = Math.ceil(event.nativeEvent.contentSize.height);
+    setInputHeight(Math.min(Math.max(next, MIN_INPUT_HEIGHT), MAX_INPUT_HEIGHT));
   };
 
   return (
@@ -99,76 +68,44 @@ export function ConversationComposer({
       className="border-t border-white/5 bg-background px-3 pt-2.5"
       style={{ paddingBottom: resolvedBottomPad }}>
       <View className="flex-row items-end gap-2.5">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Add attachment"
-          hitSlop={6}
-          className="mb-0.5 h-11 w-11 items-center justify-center rounded-full bg-surface-container-high">
-          <Plus size={22} color={ICON} strokeWidth={2.2} />
-        </Pressable>
-
-        <View className="min-w-0 flex-1 flex-row items-center gap-2 rounded-full bg-surface-container-high px-4 py-2.5">
+        <View className="min-h-12 min-w-0 flex-1 justify-center rounded-3xl bg-surface-container-high px-4 py-2.5">
           <Textarea
             value={draft}
-            onChangeText={setDraft}
-            placeholder={isRecording ? 'Recording…' : 'Message...'}
+            onChangeText={handleChangeText}
+            onContentSizeChange={handleContentSizeChange}
+            placeholder="Message..."
             multiline
-            editable={!isRecording && !sending}
-            maxLength={2000}
+            editable={!sending}
+            maxLength={4000}
             returnKeyType="default"
             blurOnSubmit={false}
-            scrollEnabled={false}
-            numberOfLines={1}
+            scrollEnabled={scrollEnabled}
             accessibilityLabel="Message input"
+            style={{ height: inputHeight, maxHeight: MAX_INPUT_HEIGHT }}
             className={cn(
               embeddedInputClassName,
-              'max-h-28 min-h-0 rounded-none py-0',
+              'min-h-0 rounded-none border-0 bg-transparent p-0 py-0 text-[15px] leading-5',
             )}
           />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Emoji"
-            hitSlop={6}
-            className="h-8 w-8 items-center justify-center">
-            <Smile size={20} color={ICON} strokeWidth={1.8} />
-          </Pressable>
         </View>
 
-        {canSend ? (
-          <Pressable
-            onPress={handleSend}
-            accessibilityRole="button"
-            accessibilityLabel="Send message"
-            className="mb-0.5 h-11 w-11 items-center justify-center rounded-full"
-            style={{ backgroundColor: ACCENT }}>
-            {sending ? (
-              <ActivityIndicator color="#1B1B21" />
-            ) : (
-              <SendHorizontal size={20} color="#1B1B21" strokeWidth={2.4} />
-            )}
-          </Pressable>
-        ) : (
-          <Pressable
-            onPress={isRecording ? stopRecording : startRecording}
-            disabled={!onSendVoiceNote || recordingBusy || sending}
-            accessibilityRole="button"
-            accessibilityLabel={
-              isRecording ? 'Stop voice note' : 'Record voice note'
-            }
-            className="mb-0.5 h-11 w-11 items-center justify-center rounded-full"
-            style={{
-              backgroundColor: ACCENT,
-              opacity: onSendVoiceNote ? 1 : 0.5,
-            }}>
-            {recordingBusy || sending ? (
-              <ActivityIndicator color="#1B1B21" />
-            ) : isRecording ? (
-              <Square size={18} color="#1B1B21" strokeWidth={2.6} />
-            ) : (
-              <Mic size={20} color="#1B1B21" strokeWidth={2.4} />
-            )}
-          </Pressable>
-        )}
+        <Pressable
+          onPress={handleSend}
+          disabled={!canSend}
+          accessibilityRole="button"
+          accessibilityLabel="Send message"
+          accessibilityState={{ disabled: !canSend }}
+          className="h-12 w-12 items-center justify-center rounded-full"
+          style={{
+            backgroundColor: ACCENT,
+            opacity: canSend ? 1 : 0.45,
+          }}>
+          {sending ? (
+            <ActivityIndicator color="#1B1B21" />
+          ) : (
+            <SendHorizontal size={20} color="#1B1B21" strokeWidth={2.4} />
+          )}
+        </Pressable>
       </View>
     </View>
   );

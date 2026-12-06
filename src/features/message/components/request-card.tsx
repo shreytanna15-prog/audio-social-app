@@ -23,9 +23,20 @@ type RequestCardProps = {
   request: MessageRequest;
   onAccept: (id: string) => void;
   onDecline: (id: string) => void;
+  busy?: boolean;
+  disabled?: boolean;
+  errorMessage?: string | null;
 };
 
-export function RequestCard({ request, onAccept, onDecline }: RequestCardProps) {
+export function RequestCard({
+  request,
+  onAccept,
+  onDecline,
+  busy = false,
+  disabled = false,
+  errorMessage = null,
+}: RequestCardProps) {
+  const actionsDisabled = busy || disabled;
   const BadgeIcon =
     request.badgeIcon === 'mic'
       ? Mic
@@ -66,27 +77,39 @@ export function RequestCard({ request, onAccept, onDecline }: RequestCardProps) 
             </Text>
           </View>
 
-          <Text style={styles.message}>{request.message}</Text>
+          <Text style={styles.message} numberOfLines={3}>
+            {request.message}
+          </Text>
 
-          <View style={styles.actions}>
+          <View style={[styles.actions, actionsDisabled ? styles.actionsBusy : null]}>
             <Pressable
               onPress={() => onAccept(request.id)}
+              disabled={actionsDisabled}
               accessibilityRole="button"
+              accessibilityState={{ disabled: actionsDisabled }}
               accessibilityLabel={`Accept request from ${request.participant.name}`}
               style={styles.acceptBtn}>
               <Check size={14} color={ACCENT_INK} strokeWidth={2.8} />
-              <Text style={styles.acceptLabel}>Accept</Text>
+              <Text style={styles.acceptLabel}>
+                {busy ? 'Working…' : 'Accept'}
+              </Text>
             </Pressable>
 
             <Pressable
               onPress={() => onDecline(request.id)}
+              disabled={actionsDisabled}
               accessibilityRole="button"
+              accessibilityState={{ disabled: actionsDisabled }}
               accessibilityLabel={`Decline request from ${request.participant.name}`}
               style={styles.declineBtn}>
               <X size={14} color={MESSAGE} strokeWidth={2.4} />
               <Text style={styles.declineLabel}>Decline</Text>
             </Pressable>
           </View>
+
+          {errorMessage ? (
+            <Text style={styles.errorText}>{errorMessage}</Text>
+          ) : null}
         </View>
       </View>
     </View>
@@ -173,6 +196,16 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: 'row',
     gap: 8,
+    marginTop: 4,
+  },
+  actionsBusy: {
+    opacity: 0.55,
+  },
+  errorText: {
+    color: '#F2B8B5',
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '400',
     marginTop: 4,
   },
   acceptBtn: {
