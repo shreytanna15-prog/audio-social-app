@@ -10,6 +10,12 @@ import { useNavigationGuard } from '@/shared/lib/use-navigation-guard';
 import { SettingsRow } from '../components/settings-row';
 import { SettingsSection } from '../components/settings-section';
 import { PRIVACY_URL, TERMS_URL } from '../constants';
+import {
+  messageRequestPrivacyLabel,
+  toLocalMessageRequestPrivacy,
+  useChatPrivacyStore,
+} from '../store/chat-privacy.store';
+import { useNotificationPrefsStore } from '../store/notification-prefs.store';
 import { clearAppCache } from '../utils/clear-app-cache';
 
 function appVersionLabel(): string {
@@ -23,12 +29,20 @@ export function SettingsScreen() {
   const { guard } = useNavigationGuard();
   const { data: me } = useMe();
   const { confirm, show, showError, dialog } = useFeedbackDialog();
+  const whoCanMessageLocal = useChatPrivacyStore((s) => s.whoCanMessage);
+  const masterPush = useNotificationPrefsStore((s) => s.masterPush);
 
   const genreCount = me?.preferredGenres?.length ?? 0;
   const genresSubtitle =
     genreCount === 0
       ? 'None selected'
       : `${genreCount} selected`;
+  const notificationsSubtitle = masterPush ? 'On' : 'Off';
+  const chatPrivacySubtitle = messageRequestPrivacyLabel(
+    me?.messageRequestPrivacy
+      ? toLocalMessageRequestPrivacy(me.messageRequestPrivacy)
+      : whoCanMessageLocal,
+  );
 
   const goTo = (href: Href) => {
     guard(() => push(href));
@@ -91,9 +105,20 @@ export function SettingsScreen() {
         <SettingsSection title="Notifications">
           <SettingsRow
             title="Preferences"
-            subtitle="Push alerts for activity"
+            subtitle={notificationsSubtitle}
             onPress={() =>
               goTo('/(tabs)/profile/settings/notifications' as Href)
+            }
+            showDivider={false}
+          />
+        </SettingsSection>
+
+        <SettingsSection title="Privacy">
+          <SettingsRow
+            title="Chat privacy"
+            subtitle={chatPrivacySubtitle}
+            onPress={() =>
+              goTo('/(tabs)/profile/settings/chat-privacy' as Href)
             }
             showDivider={false}
           />

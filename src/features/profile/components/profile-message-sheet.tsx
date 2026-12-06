@@ -7,6 +7,7 @@ import {
   useConversations,
   useCreateConversationRequest,
 } from '@/features/message/api/hooks';
+import { messageRequestPrivacyErrorMessage } from '@/features/settings/utils/message-request-privacy-error';
 import { Button } from '@/shared/components/ui/button';
 import { textareaClassName } from '@/shared/components/ui/field-styles';
 import {
@@ -95,6 +96,11 @@ export function ProfileMessageSheet({
           if (isAlreadyAcceptedError(err)) {
             const refreshed = await conversationsQuery.refetch();
             if (openExistingAccepted(refreshed.data)) return;
+          }
+          const privacyMessage = messageRequestPrivacyErrorMessage(err);
+          if (privacyMessage) {
+            setError(privacyMessage);
+            return;
           }
           setError(
             err instanceof Error

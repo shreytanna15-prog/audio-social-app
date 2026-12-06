@@ -1,3 +1,5 @@
+export type MessageRequestPrivacyApi = 'EVERYONE' | 'FOLLOWING' | 'NOBODY';
+
 export type MeDto = {
   id: string;
   email: string;
@@ -7,6 +9,7 @@ export type MeDto = {
   avatarUrl: string | null;
   coverUrl: string | null;
   preferredGenres: string[];
+  messageRequestPrivacy: MessageRequestPrivacyApi;
   canChangeUsername: boolean;
   usernameChangeAvailableAt: string | null;
   unreadNotificationCount: number;
@@ -20,6 +23,7 @@ export type PatchProfileBody = {
   bio?: string | null;
   username?: string;
   preferredGenres?: string[];
+  messageRequestPrivacy?: MessageRequestPrivacyApi;
 };
 
 export type UsernameAvailability = {

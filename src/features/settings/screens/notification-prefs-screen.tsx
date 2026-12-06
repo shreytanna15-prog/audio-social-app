@@ -29,8 +29,8 @@ export function NotificationPrefsScreen() {
         contentContainerClassName="gap-6 px-4 pb-10 pt-4"
         showsVerticalScrollIndicator={false}>
         <Text variant="body-md" className="px-1 text-on-surface-variant">
-          Preferences stay on this device for now. Push delivery wiring comes
-          later.
+          Preferences stay on this device for now. Push delivery via Expo Push
+          comes later.
         </Text>
 
         <SettingsSection title="Push">
