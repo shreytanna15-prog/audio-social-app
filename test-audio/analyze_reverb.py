@@ -16,6 +16,8 @@ from pathlib import Path
 
 import numpy as np
 
+import utils.transport
+import utils.session
 ROOT = Path(__file__).resolve().parent / "reverb-test"
 if len(sys.argv) > 1:
     ROOT = Path(sys.argv[1])
